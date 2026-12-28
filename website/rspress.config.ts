@@ -59,7 +59,7 @@ export default defineConfig({
 										{
 											type: 2,
 											style: 5,
-											url: "https://github.com/buapeops/slopbasher",
+											url: "https://github.com/buape/slopbasher",
 											label: "GitHub"
 										}
 									]

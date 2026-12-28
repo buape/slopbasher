@@ -4,7 +4,7 @@
   "description": "Static analysis for Buape projects with automatic workspace detection.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/buapeops/slopbasher.git"
+    "url": "git+https://github.com/buape/slopbasher.git"
   },
   "homepage": "https://slopbasher.buape.com",
   "type": "module",
