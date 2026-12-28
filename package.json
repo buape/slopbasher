@@ -35,7 +35,7 @@
     "ignore": "7.0.18",
     "jsonc-parser": "3.3.1",
     "knip": "6.59.0",
-    "oxc-parser": "0.162.0",
+    "oxc-parser": "0.163.0",
     "picomatch": "4.0.7",
     "postcss": "8.5.35",
     "typescript": "7.1.2",
