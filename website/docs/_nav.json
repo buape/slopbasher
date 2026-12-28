@@ -10,5 +10,10 @@
 		"position": "left",
 		"link": "/rules/",
 		"activeMatch": "/rules(?:/|$)"
+	},
+	{
+		"text": "GitHub",
+		"position": "left",
+		"link": "https://github.com/buapeops/slopbasher"
 	}
 ]
