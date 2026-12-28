@@ -22,5 +22,54 @@ export default defineConfig({
 		link: { checkDeadLinks: true, checkAnchors: true },
 		image: { checkDeadImages: true }
 	},
-	builderConfig: { performance: { buildCache: false } }
+	builderConfig: {
+		html: {
+			tags: [
+				{
+					tag: "script",
+					attrs: { id: "discord:component-embed", type: "application/json" },
+					children: JSON.stringify({
+						component: {
+							type: 17,
+							components: [
+								{
+									type: 12,
+									items: [
+										{
+											media: { url: "https://slopbasher.buape.com/hero.png" },
+											description: "No description"
+										}
+									]
+								},
+								{
+									type: 1,
+									components: [
+										{
+											type: 2,
+											style: 5,
+											url: "https://slopbasher.buape.com/docs",
+											label: "Docs"
+										},
+										{
+											type: 2,
+											style: 5,
+											url: "https://slopbasher.buape.com/rules",
+											label: "Rules"
+										},
+										{
+											type: 2,
+											style: 5,
+											url: "https://github.com/buapeops/slopbasher",
+											label: "GitHub"
+										}
+									]
+								}
+							]
+						}
+					})
+				}
+			]
+		},
+		performance: { buildCache: false }
+	}
 })
