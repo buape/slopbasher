@@ -7,7 +7,7 @@ import { check, selectedWorkspaces } from "./src/check.ts"
 import { loadConfig, packs } from "./src/config.ts"
 import { discover } from "./src/discover.ts"
 import { guidance } from "./src/guidance.ts"
-import { render } from "./src/report.ts"
+import { palette, render, type Report } from "./src/report.ts"
 import { graphLevels } from "./src/graph.ts"
 import { compareGit } from "./src/git.ts"
 import { fix, watch } from "./src/operations.ts"
@@ -53,8 +53,20 @@ const main = async () => {
 			yes: { type: "boolean" }
 		}
 	})
+	const colors = palette(
+		!!process.stdout.isTTY &&
+			!values.output &&
+			!values["no-color"] &&
+			!process.env.NO_COLOR &&
+			process.env.TERM !== "dumb"
+	)
+	const { bold, dim, cyan, green } = colors
 	if (values.help || values.version) {
-		console.log(values.help ? help : version)
+		console.log(
+			values.help
+				? help.replace(/^slopbasher .+$/m, bold).replace(/^  -.+?(?=  )/gm, cyan)
+				: version
+		)
 		return 0
 	}
 	const command =
@@ -133,18 +145,23 @@ const main = async () => {
 			format === "json"
 				? JSON.stringify(rule, null, 2)
 				: [
-						title,
-						`${id}  ${preset} · ${severity}${fixable ? " · fix --dry-run" : ""}`,
+						bold(title),
+						`${cyan(id)}  ${dim(preset)} · ${colors[severity](severity)}${fixable ? green(" · fix --dry-run") : ""}`,
 						why.replaceAll("`", ""),
-						`Example\n${example}`,
-						`${action}\n\n${alternative}`,
+						`${bold("Example")}\n${example}`,
+						`${green(action)}\n\n${alternative}`,
 						limitations.replaceAll("`", ""),
-						`Example config: ${JSON.stringify(configuration)}`
+						`${bold("Example config:")} ${JSON.stringify(configuration)}`
 					].join("\n\n")
 		)
 		return 0
 	}
 	const root = process.cwd()
+	const stats = command === "stats"
+	const originals = format === "text" && !stats ? new Map<string, string>() : undefined
+	const print = (report: Report) =>
+		output(render(report, format, { stats, colors, originals, dryRun: values["dry-run"] }))
+	const options = { workspace: values.workspace, maxWarnings, originals }
 	if (values.staged || values.changed !== undefined) {
 		if (
 			!["check", "stats"].includes(command) ||
@@ -152,11 +169,8 @@ const main = async () => {
 			positionals.length
 		)
 			throw new Error("Use --staged or --changed <ref> alone, without path filters.")
-		const report = await compareGit(!!values.staged, values.changed, values.config, {
-			workspace: values.workspace,
-			maxWarnings
-		})
-		output(render(report, format, command === "stats"))
+		const report = await compareGit(!!values.staged, values.changed, values.config, options)
+		print(report)
 		return report.status
 	}
 	const config = loadConfig(root, values.config)
@@ -211,16 +225,16 @@ const main = async () => {
 				: result
 						.map((ws) =>
 							[
-								ws.workspace,
+								bold(ws.workspace),
 								...ws.detection
 									.filter((d) => values.all || values.why || d.active)
 									.map(
 										(d) =>
-											`  ${d.name}: ${d.active ? "enabled" : "disabled"} (${d.mode}) · ${d.evidence.join(", ") || "no matching evidence"}`
+											`  ${cyan(d.name)}: ${d.active ? green("enabled") : dim("disabled")} (${d.mode}) · ${d.evidence.join(", ") || "no matching evidence"}`
 									),
 								...ws.rules.map(
 									(r) =>
-										`  ${r.severity.padEnd(5)} ${r.id}  ${r.source} · ${r.preset}${r.origin === r.preset ? "" : " · " + r.origin}${r.fixable ? " · fixable" : ""}`
+										`  ${colors[r.severity](r.severity.padEnd(5))} ${r.id}  ${dim(`${r.source} · ${r.preset}${r.origin === r.preset ? "" : " · " + r.origin}`)}${r.fixable ? green(" · fixable") : ""}`
 								)
 							].join("\n")
 						)
@@ -228,20 +242,13 @@ const main = async () => {
 		)
 		return 0
 	}
-	const options = { paths: positionals, workspace: values.workspace, maxWarnings }
-	if (command === "watch")
-		return watch(
-			root,
-			values.config,
-			options,
-			(report) => output(render(report, format)),
-			values.output
-		)
+	const scoped = { ...options, paths: positionals }
+	if (command === "watch") return watch(root, values.config, scoped, print, values.output)
 	const report =
 		command === "fix"
-			? await fix(root, config, options, !!values["dry-run"])
-			: await check(root, config, options)
-	output(render(report, format, command === "stats"))
+			? await fix(root, config, scoped, !!values["dry-run"])
+			: await check(root, config, scoped)
+	print(report)
 	return report.status
 }
 
@@ -254,6 +261,9 @@ try {
 		process.argv[process.argv.indexOf("--format") + 1] === "json"
 	)
 		console.log(JSON.stringify({ schemaVersion: 1, status: 2, error: message }))
-	else console.error(`slopbasher: ${message}`)
+	else {
+		const { error } = palette(!!process.stderr.isTTY && !process.argv.includes("--no-color"))
+		console.error(`${error("slopbasher:")} ${message}`)
+	}
 	process.exitCode = 2
 }

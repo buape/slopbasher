@@ -60,8 +60,6 @@ export const check = async (
 	const start = performance.now()
 	const project = discover(root, config)
 	const { sources, docs, scope, owner } = project
-	if (options.originals)
-		for (const source of sources) options.originals.set(source.file, source.text)
 	const selected = selectedWorkspaces(project, options.workspace)
 	const paths = options.paths?.map((p) => relative(project.root, resolve(project.root, p))) ?? []
 	for (const path of paths)
@@ -510,6 +508,14 @@ export const check = async (
 			a.rule.localeCompare(b.rule) ||
 			a.message.localeCompare(b.message)
 	)
+	if (options.originals) {
+		options.originals.clear()
+		for (const finding of sorted) {
+			if (!finding.edit && finding.severity !== "error") continue
+			const source = project.sourcesByFile.get(finding.file)
+			if (source) options.originals.set(source.file, source.text)
+		}
+	}
 	const codeFiles = sources.filter((s) => include(s.file))
 	const docFiles = docs.filter(include)
 	for (const source of codeFiles) checked.add(source.file)

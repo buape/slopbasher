@@ -1,3 +1,4 @@
+import { styleText, stripVTControlCharacters, type InspectColor } from "node:util"
 import { examples } from "./examples.ts"
 import type { RuleId } from "./registry.ts"
 import type { Location } from "./source.ts"
@@ -66,7 +67,35 @@ const location = ({ file, line, column }: Pick<Finding, "file" | "line" | "colum
 		region: line ? { startLine: line, startColumn: column } : undefined
 	}
 })
-export const render = (report: Report, format: string, stats = false) => {
+export const palette = (enabled: boolean) => {
+	const paint = (color: InspectColor) => (text: string) =>
+		enabled ? styleText(color, text) : text
+	return {
+		bold: paint("bold"),
+		dim: paint("dim"),
+		cyan: paint("cyan"),
+		green: paint("green"),
+		warn: paint("yellow"),
+		error: paint("red"),
+		off: paint("dim")
+	}
+}
+
+export const render = (
+	report: Report,
+	format: string,
+	{
+		stats,
+		colors,
+		originals,
+		dryRun
+	}: {
+		stats: boolean
+		colors: ReturnType<typeof palette>
+		originals?: Map<string, string>
+		dryRun?: boolean
+	}
+) => {
 	const { summary, coverage, findings } = report
 	if (format === "json") return JSON.stringify(report, null, 2)
 	if (format === "sarif")
@@ -122,28 +151,119 @@ export const render = (report: Report, format: string, stats = false) => {
 			...coverage.failures.map((msg) => `::error::${escape(msg)}`),
 			...coverage.notes.map((msg) => `::notice::${escape(msg)}`)
 		].join("\n")
-	const lines = [...(report.changes ?? [])]
+	const lines: string[] = []
+	const { bold, dim, cyan, green, warn, error } = colors
+	const width = process.stdout.columns || 100
+	if (dryRun && summary.fixable && !coverage.failures.length)
+		lines.push(bold("Preview · no files written"))
+	else for (const change of report.changes ?? []) lines.push(green("✓ ") + change)
+	if (lines.length) lines.push("")
 	if (stats) {
 		for (const [title, counts] of [
-			["Rule", summary.byRule],
-			["Workspace", summary.byWorkspace],
-			["File", summary.byFile]
+			["Rules", summary.byRule],
+			["Workspaces", summary.byWorkspace],
+			["Files", summary.byFile]
 		] as const) {
-			lines.push(title)
-			for (const [key, count] of Object.entries(counts).sort(
+			const rows = Object.entries(counts).sort(
 				(a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
-			))
-				lines.push(`  ${count.toString().padStart(5)}  ${key}`)
+			)
+			if (!rows.length) continue
+			lines.push(bold(title))
+			const max = rows[0]![1]
+			for (const [key, count] of rows) {
+				const bar =
+					width >= 72
+						? cyan("█".repeat(Math.ceil((12 * count) / max)).padEnd(12)) + "  "
+						: ""
+				lines.push(`  ${bar}${bold(String(count).padStart(String(max).length))}  ${key}`)
+			}
+			lines.push("")
 		}
-	} else
-		for (const f of findings) {
-			lines.push(`${where(f)}  ${f.severity}  ${f.rule}`, `  ${f.message}`, `  ${f.action}`)
-			for (const r of f.related) lines.push(`  → ${where(r)}`)
+	} else {
+		for (const [file, issues] of Map.groupBy(findings, (f) => f.file)) {
+			lines.push(bold(file))
+			const groups = Map.groupBy(issues, (f) =>
+				f.severity === "warn" && f.line && !f.related.length && !f.edit
+					? JSON.stringify([f.rule, f.message, f.action])
+					: f
+			)
+			const code = originals?.get(file)?.split(/\r?\n/)
+			for (const group of groups.values()) {
+				const f = group[0]!
+				const fail = f.severity === "error"
+				const position = [f.line, f.column].filter((n) => n !== undefined).join(":")
+				const severity = fail ? error : warn
+				const label = (fail ? "✖" : "⚠") + (position ? " " + position : "")
+				const repeat = group.length > 1 ? ` ×${group.length}` : ""
+				const wrap =
+					label.length + f.message.length + repeat.length + f.rule.length + 6 > width
+				lines.push(
+					`  ${severity(label)}  ${f.message}${repeat && warn(repeat)}${wrap ? "\n    " : "  "}${dim(f.rule)}`
+				)
+				if (group.length > 1)
+					lines.push(
+						dim("    also ") +
+							group
+								.slice(1)
+								.map(({ line, column }) => (column ? `${line}:${column}` : line))
+								.join(", ")
+					)
+				const row = f.line ? code?.[f.line - 1] : undefined
+				if (f.edit) {
+					const { before, after } = f.edit
+					const offset = f.column ?? 0
+					const full = row && row.slice(offset, offset + before.length) === before
+					const next = full
+						? row.slice(0, offset) + after + row.slice(offset + before.length)
+						: after
+					lines.push(
+						error("    - " + stripVTControlCharacters(full ? row : before)),
+						green("    + " + stripVTControlCharacters(next))
+					)
+				} else if (fail && row && f.column) {
+					const expand = (s: string) => stripVTControlCharacters(s).replaceAll("\t", "  ")
+					const text = expand(row)
+					const column = expand(row.slice(0, f.column - 1)).length
+					const span = Math.max(24, width - 10)
+					const start =
+						text.length <= span ? 0 : Math.max(0, column - Math.floor(span * 0.65))
+					lines.push(
+						dim("    │ ") +
+							(start ? "…" : "") +
+							text.slice(start, start + span) +
+							(text.length > start + span ? "…" : ""),
+						dim("    │ ") + " ".repeat(column - start + (start ? 1 : 0)) + error("^")
+					)
+				}
+				for (const r of f.related) lines.push(dim("    ↳ ") + cyan(where(r)))
+				if (!f.edit && (fail || f.action !== examples[f.rule].action))
+					lines.push(cyan("    help: ") + f.action)
+			}
+			lines.push("")
 		}
-	for (const note of coverage.notes) lines.push(`note: ${note}`)
-	for (const failure of coverage.failures) lines.push(`incomplete: ${failure}`)
+	}
+	for (const note of coverage.notes) lines.push(dim("note: " + note))
+	for (const failure of coverage.failures) lines.push(error("incomplete: ") + failure)
+	if (coverage.notes.length || coverage.failures.length) lines.push("")
+	const { errors, warnings, fixable } = summary
+	const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`
+	const totals = []
+	if (report.status === 2) totals.push(error("✖ Incomplete"))
+	else if (report.status === 1 && !errors) totals.push(error("✖ Warning budget exceeded"))
+	else if (!findings.length) totals.push(green("✓ Clean"))
+	if (errors) totals.push(error("✖ " + count(errors, "error")))
+	if (warnings) totals.push(warn("⚠ " + count(warnings, "warning")))
+	if (fixable) totals.push(green(`${fixable} fixable`))
+	const elapsed =
+		report.elapsedMs < 1000
+			? `${report.elapsedMs}ms`
+			: `${(report.elapsedMs / 1000).toFixed(2)}s`
+	const skipped = coverage.skipped.length ? ` · ${coverage.skipped.length} skipped` : ""
 	lines.push(
-		`${summary.errors} errors, ${summary.warnings} warnings, ${summary.fixable} fixable · ${coverage.files} files checked, ${coverage.skipped.length} skipped · ${report.elapsedMs} ms`
+		totals.join("  ") +
+			dim(` · ${count(coverage.files, "file")} checked${skipped} · ${elapsed}`)
 	)
+	if (fixable && report.status !== 2)
+		lines.push(`Apply verified edits with ${green("slopbasher fix")}.`)
 	return lines.join("\n")
 }

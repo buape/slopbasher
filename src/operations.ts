@@ -8,7 +8,7 @@ import { listFiles } from "./discover.ts"
 import type { Finding, Report } from "./report.ts"
 
 export const fix = async (root: string, config: Config, options: Options, dryRun: boolean) => {
-	const originals = new Map<string, string>()
+	const originals = options.originals ?? new Map<string, string>()
 	const before = await check(root, config, { ...options, originals })
 	if (before.status === 2) {
 		before.coverage.notes.push("No edits performed because analysis was incomplete.")
