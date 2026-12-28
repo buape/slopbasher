@@ -3,7 +3,7 @@
 From the root of a project you trust, install Slopbasher and run a read-only check:
 
 ```sh
-bun add -d slopbasher@beta
+bun add -d slopbasher
 bun x slopbasher check
 ```
 

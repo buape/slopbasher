@@ -52,7 +52,7 @@ export const Nav = () => {
 	)
 }
 
-const quickstart = "bun add -d slopbasher@beta\nbun x slopbasher check"
+const quickstart = "bun add -d slopbasher\nbun x slopbasher check"
 
 export const HomeLayout = () => {
 	const { frontmatter } = useFrontmatter()
