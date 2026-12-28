@@ -15,12 +15,12 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   npm:
-    name: Publish beta or stage stable
+    name: Publish to npm
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
       pull-requests: read
       id-token: write
     steps:
@@ -51,11 +51,9 @@ jobs:
           if jq -e 'any(.releases[]; .name == "slopbasher" and .type != "none")' "$RUNNER_TEMP/changesets.json"; then
             echo 'mode=beta' >> "$GITHUB_OUTPUT"
           fi
-      - name: Stage stable release for npm approval
+      - name: Publish stable release
         if: steps.plan.outputs.mode == 'stable'
-        run: |
-          bun run release:stage
-          echo 'Approve the stable release in the Staged Packages tab on npm. GitHub will check for publication hourly.' >> "$GITHUB_STEP_SUMMARY"
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
       - name: Publish timestamped snapshot to npm
         if: steps.plan.outputs.mode == 'beta'
         run: bun run publish:snapshot
