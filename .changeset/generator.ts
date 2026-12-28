@@ -1,4 +1,4 @@
-import { getInfo, getInfoFromPullRequest } from "@changesets/get-github-info"
+import { getCommitInfo, getPullRequestInfo } from "@changesets/get-github-info"
 import type { ChangelogFunctions } from "@changesets/types"
 
 // "match what you skip, capture what you want": the left alternative
@@ -29,11 +29,8 @@ const changelogFunctions: ChangelogFunctions = {
 			await Promise.all(
 				changesets.map(async (cs) => {
 					if (cs.commit && process.env.GITHUB_TOKEN) {
-						const { links } = await getInfo({
-							repo,
-							commit: cs.commit
-						})
-						return links.commit
+						const info = await getCommitInfo({ repo, commit: cs.commit })
+						return info?.commit.markdownLink
 					}
 				})
 			)
@@ -77,35 +74,19 @@ const changelogFunctions: ChangelogFunctions = {
 			.split("\n")
 			.map((l) => l.trimEnd())
 
-		const links = await (async () => {
-			if (prFromSummary !== undefined && process.env.GITHUB_TOKEN) {
-				let { links } = await getInfoFromPullRequest({
-					repo,
-					pull: prFromSummary
-				})
-				if (commitFromSummary) {
-					const shortCommitId = commitFromSummary.slice(0, 7)
-					links = {
-						...links,
-						commit: `[\`${shortCommitId}\`](${GITHUB_SERVER_URL}/${repo}/commit/${commitFromSummary})`
-					}
-				}
-				return links
-			}
-			const commitToFetchFrom = commitFromSummary || changeset.commit
-			if (commitToFetchFrom && process.env.GITHUB_TOKEN) {
-				const { links } = await getInfo({
-					repo,
-					commit: commitToFetchFrom
-				})
-				return links
-			}
-			return {
-				commit: null,
-				pull: null,
-				user: null
-			}
-		})()
+		const pull = process.env.GITHUB_TOKEN ? prFromSummary : undefined
+		const commit = process.env.GITHUB_TOKEN ? commitFromSummary || changeset.commit : undefined
+		const info =
+			pull !== undefined
+				? await getPullRequestInfo({ repo, pull })
+				: commit
+					? await getCommitInfo({ repo, commit })
+					: undefined
+		const pullLink = info?.pull?.markdownLink
+		const commitLink =
+			pull !== undefined && commitFromSummary
+				? `[\`${commitFromSummary.slice(0, 7)}\`](${GITHUB_SERVER_URL}/${repo}/commit/${commitFromSummary})`
+				: info?.commit?.markdownLink
 
 		const users = usersFromSummary.length
 			? usersFromSummary
@@ -114,14 +95,11 @@ const changelogFunctions: ChangelogFunctions = {
 							`[@${userFromSummary}](${GITHUB_SERVER_URL}/${userFromSummary})`
 					)
 					.join(", ")
-			: links.user?.toLowerCase().includes("[@4shadowed]")
-				? null
-				: links.user
+			: info?.author?.login.toLowerCase() === "4shadowed"
+				? undefined
+				: info?.author?.markdownLink
 
-		const prefix = [
-			links.pull === null ? "" : ` ${links.pull}`,
-			links.commit === null ? "" : ` ${links.commit}`
-		].join("")
+		const prefix = `${pullLink ? ` ${pullLink}` : ""}${commitLink ? ` ${commitLink}` : ""}`
 
 		const releaseLine = `\n\n-${prefix ? `${prefix} -` : ""} ${linkifyIssueRefs(firstLine, {
 			serverUrl: GITHUB_SERVER_URL,
@@ -136,7 +114,7 @@ const changelogFunctions: ChangelogFunctions = {
 					})}`
 			)
 			.join("\n")
-		const thanks = users === null ? "" : ` Thanks ${users}!`
+		const thanks = users ? ` Thanks ${users}!` : ""
 
 		return `${releaseLine}${futureReleaseLines ? `\n${futureReleaseLines}` : ""}${thanks}`
 	}
