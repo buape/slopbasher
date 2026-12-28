@@ -1,8 +1,8 @@
 import * as ts from "typescript/ast"
 import { IndexKind, TypeFlags, type Checker } from "typescript/async"
 import type { Source } from "./source.ts"
-import type { Emit } from "./check.ts"
-import type { Pack } from "./config.ts"
+import type { Emit } from "../check.ts"
+import type { Pack } from "../config.ts"
 
 export const checkAnnotations = async (
 	source: Source,

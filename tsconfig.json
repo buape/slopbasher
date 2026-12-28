@@ -1,5 +1,5 @@
 {
-  "include": ["index.ts", "scripts", "src", ".changeset/generator.ts"],
+  "include": ["scripts", "src", ".changeset/generator.ts"],
   "compilerOptions": {
     // Environment setup & latest features
     "lib": ["ESNext"],

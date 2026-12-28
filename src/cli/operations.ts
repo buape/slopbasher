@@ -2,10 +2,10 @@ import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { parseSync } from "oxc-parser"
-import { check, type Options } from "./check.ts"
-import { loadConfig, type Config } from "./config.ts"
-import { listFiles } from "./discover.ts"
-import type { Finding, Report } from "./report.ts"
+import { check, type Options } from "../check.ts"
+import { loadConfig, type Config } from "../config.ts"
+import { listFiles } from "../project/discover.ts"
+import type { Finding, Report } from "../report.ts"
 
 export const fix = async (root: string, config: Config, options: Options, dryRun: boolean) => {
 	const originals = options.originals ?? new Map<string, string>()

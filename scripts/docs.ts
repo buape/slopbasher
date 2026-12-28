@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync, readFileSync, existsSync, unlinkSync } from "node:fs"
 import { join } from "node:path"
-import { guidance } from "../src/guidance.ts"
+import { guidance } from "../src/rules/guidance.ts"
 import { configSchema } from "../src/config.ts"
-import type { RuleId } from "../src/registry.ts"
+import type { RuleId } from "../src/rules/registry.ts"
 
 const root = join(import.meta.dirname, "../website/docs/rules")
 const groups = Map.groupBy(guidance, (rule) => rule.pack)

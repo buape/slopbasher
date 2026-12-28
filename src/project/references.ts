@@ -7,7 +7,7 @@ import type { GraphAnalysis } from "./graph.ts"
 import { contracts } from "./contracts.ts"
 import type { Project } from "./discover.ts"
 import { checkAnnotations } from "./annotations.ts"
-import type { Emit } from "./check.ts"
+import type { Emit } from "../check.ts"
 
 export type Binding = Location & {
 	name: string

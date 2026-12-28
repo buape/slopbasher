@@ -6,11 +6,11 @@ import {
 	type Function as Fn,
 	type ArrowFunctionExpression
 } from "oxc-parser"
-import { messageSink, messageBuilders as builders } from "../contracts.ts"
+import { messageSink, messageBuilders as builders } from "../project/contracts.ts"
 import type { Emit } from "../check.ts"
-import type { Project } from "../discover.ts"
-import type { Binding } from "../references.ts"
-import type { Location } from "../source.ts"
+import type { Project } from "../project/discover.ts"
+import type { Binding } from "../project/references.ts"
+import type { Location } from "../project/source.ts"
 import { propertyName } from "./architecture.ts"
 
 const messageKeys = new Set([

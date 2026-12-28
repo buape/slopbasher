@@ -1,8 +1,8 @@
 import { closeSync, openSync, readSync } from "node:fs"
 import { join } from "node:path"
 import type { Emit } from "../check.ts"
-import type { Project } from "../discover.ts"
-import { locations } from "../source.ts"
+import type { Project } from "../project/discover.ts"
+import { locations } from "../project/source.ts"
 import { historyPath } from "./prose.ts"
 
 // https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing

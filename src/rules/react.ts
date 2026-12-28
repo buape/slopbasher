@@ -4,9 +4,9 @@ import {
 	type ArrowFunctionExpression,
 	type Function as Fn
 } from "oxc-parser"
-import type { Project } from "../discover.ts"
+import type { Project } from "../project/discover.ts"
 import type { Emit } from "../check.ts"
-import type { Location } from "../source.ts"
+import type { Location } from "../project/source.ts"
 
 const nameOf = (node: JSXElement) =>
 	node.openingElement.name.type === "JSXIdentifier" ? node.openingElement.name.name : undefined

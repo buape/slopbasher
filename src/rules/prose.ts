@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import type { Project } from "../discover.ts"
+import type { Project } from "../project/discover.ts"
 import type { Emit } from "../check.ts"
 
 export const historyPath = /(?:^|\/)(?:changelog|adr|decisions|history|release-notes)(?:[./-]|$)/i

@@ -3,7 +3,7 @@ import { SymbolFlags, TypeFlags, type Checker, type Type } from "typescript/asyn
 import * as ts from "typescript/ast"
 import type { Project } from "./discover.ts"
 import type { Source } from "./source.ts"
-import type { Emit } from "./check.ts"
+import type { Emit } from "../check.ts"
 
 const discordPackage = /^(?:@buape\/carbon|discord\.js|@discordjs\/[^/]+)$/
 const messageType =

@@ -6,7 +6,7 @@ import ignore from "ignore"
 import picomatch from "picomatch"
 import { parse as parseCss } from "postcss"
 import { parse as yaml } from "yaml"
-import { configuration, readJson, type Config, type Pack } from "./config.ts"
+import { configuration, readJson, type Config, type Pack } from "../config.ts"
 import { codeFile, declarationFile, readSource, type Source } from "./source.ts"
 
 const excluded = new Set([

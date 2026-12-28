@@ -3,7 +3,7 @@ import { join, resolve } from "node:path"
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser"
 import picomatch from "picomatch"
 import { z } from "zod"
-import { catalog, ruleIds, type RuleId } from "./registry.ts"
+import { catalog, ruleIds, type RuleId } from "./rules/registry.ts"
 
 export const packs = [
 	"core",

@@ -2,15 +2,16 @@
 import { existsSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import { createInterface } from "node:readline/promises"
-import { version } from "./package.json" with { type: "json" }
-import { check, selectedWorkspaces } from "./src/check.ts"
-import { loadConfig, packs } from "./src/config.ts"
-import { discover } from "./src/discover.ts"
-import { guidance } from "./src/guidance.ts"
-import { palette, render, type Report } from "./src/report.ts"
-import { graphLevels } from "./src/graph.ts"
-import { compareGit } from "./src/git.ts"
-import { fix, watch } from "./src/operations.ts"
+import { version } from "../../package.json" with { type: "json" }
+import { check, selectedWorkspaces } from "../check.ts"
+import { loadConfig, packs } from "../config.ts"
+import { compareGit } from "../git.ts"
+import { discover } from "../project/discover.ts"
+import { graphLevels } from "../project/graph.ts"
+import type { Report } from "../report.ts"
+import { guidance } from "../rules/guidance.ts"
+import { fix, watch } from "./operations.ts"
+import { palette, render } from "./render.ts"
 
 const help = `slopbasher ${version}
 Usage: slopbasher [check] [paths...] [options]

@@ -6,11 +6,11 @@ import {
 	type ArrowFunctionExpression,
 	type Function as Fn
 } from "oxc-parser"
-import { messageBuilders } from "../contracts.ts"
+import { messageBuilders } from "../project/contracts.ts"
 import type { Emit } from "../check.ts"
-import type { Project } from "../discover.ts"
-import type { Binding } from "../references.ts"
-import type { Location } from "../source.ts"
+import type { Project } from "../project/discover.ts"
+import type { Binding } from "../project/references.ts"
+import type { Location } from "../project/source.ts"
 
 export const propertyName = (key: PropertyKey) =>
 	key.type === "Identifier"

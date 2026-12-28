@@ -66,7 +66,7 @@ Warnings pass by default. Errors fail the check. If a scan stops early, [read th
 If you’re working on Slopbasher itself, run `bun install --frozen-lockfile` in its checkout. Then change to the project you want to inspect and run:
 
 ```sh
-bun /path/to/slopbasher/index.ts check
+bun /path/to/slopbasher/src/cli/index.ts check
 ```
 
 To try the packaged CLI, run `bun pm pack` in the Slopbasher checkout. Install the resulting tarball in your target project with `bun add -d ./path/to/slopbasher-VERSION.tgz`.

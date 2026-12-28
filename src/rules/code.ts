@@ -1,9 +1,9 @@
 import { dirname, relative, resolve } from "node:path"
 import { Visitor, type ArrowFunctionExpression, type Function as Fn } from "oxc-parser"
-import type { Project } from "../discover.ts"
-import type { Binding } from "../references.ts"
+import type { Project } from "../project/discover.ts"
+import type { Binding } from "../project/references.ts"
 import type { Emit } from "../check.ts"
-import type { Source } from "../source.ts"
+import type { Source } from "../project/source.ts"
 
 export const codeRules = (
 	project: Project,

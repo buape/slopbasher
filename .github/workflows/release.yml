@@ -43,7 +43,7 @@ jobs:
               echo 'mode=stable' >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if git diff --quiet "$BEFORE" HEAD -- src index.ts package.json bun.lock schema.json scripts/schema.ts .changeset; then
+            if git diff --quiet "$BEFORE" HEAD -- src package.json bun.lock schema.json scripts/schema.ts .changeset; then
               exit 0
             fi
           fi

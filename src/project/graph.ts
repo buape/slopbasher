@@ -10,7 +10,7 @@ import {
 import type { Expression } from "oxc-parser"
 import picomatch from "picomatch"
 import { readSource } from "./source.ts"
-import { readJson } from "./config.ts"
+import { readJson } from "../config.ts"
 
 export const projectRules = {
 	files: "project/unused-files",

@@ -13,14 +13,14 @@
     "docs:generate": "bun scripts/docs.ts",
     "docs:dev": "cd website && bun run dev",
     "docs:build": "cd website && bun run build",
-    "build": "bun scripts/schema.ts && bun build index.ts --target=node --packages=external --outfile=dist/index.js && chmod +x dist/index.js",
+    "build": "bun scripts/schema.ts && bun build src/cli/index.ts --target=node --packages=external --outfile=dist/index.js && chmod +x dist/index.js",
     "prepack": "bun run build",
     "check": "bun run build && node dist/index.js check",
     "changeset": "changeset add",
     "release:version": "changeset version && bun install --lockfile-only --ignore-scripts",
     "release:stage": "changeset publish --stage --no-git-tag",
     "publish:snapshot": "changeset version --snapshot beta && changeset publish --tag beta --no-git-tag",
-    "format:check": "oxfmt --check src scripts index.ts .changeset/generator.ts website/theme website/rspress.config.ts"
+    "format:check": "oxfmt --check src scripts .changeset/generator.ts website/theme website/rspress.config.ts"
   },
   "devDependencies": {
     "@changesets/cli": "3.2.0",
