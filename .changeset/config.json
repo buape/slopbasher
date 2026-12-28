@@ -16,7 +16,7 @@
   "changelog": [
     "./generator.ts",
     {
-      "repo": "buapeops/slopbasher"
+      "repo": "buape/slopbasher"
     }
   ]
 }
