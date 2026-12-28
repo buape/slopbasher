@@ -10,7 +10,7 @@ import { examples } from "./rules/examples.ts"
 import { ruleIds, type RuleId } from "./rules/registry.ts"
 import type { Finding } from "./report.ts"
 
-const severity = { off: 0, warn: 1, error: 2 }
+const severity = { off: 0, notice: 1, warn: 2, error: 3 }
 const limits = new Map<string, number>([
 	["max-lines", 300],
 	["max-lines-per-function", 50],

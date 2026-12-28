@@ -53,7 +53,7 @@ Use `packs` to change a whole group of checks and `rules` to change one check by
 ```
 
 - **Pack modes:** `auto` follows detection. `on` enables the pack without detection and opts its base-preset rules in. `off` disables the pack. A rule may still need other packs or particular code or types to report a finding.
-- **Rule levels:** `off`, `warn` or `error`. An explicit level takes precedence over preset and pack settings. Only [max-exports](/rules/architecture/max-exports) accepts an options tuple. Its limit must be a positive integer.
+- **Rule levels:** `off`, `notice`, `warn` or `error`. Notices do not count toward `maxWarnings`. An explicit level takes precedence over preset and pack settings. Only [max-exports](/rules/architecture/max-exports) accepts an options tuple. Its limit must be a positive integer.
 
 Turning off `docs` leaves `ai-writing` alone, so Markdown can still get AI-writing findings. The file override affects only `ai-writing/no-chatbot-replies`.
 
@@ -88,7 +88,7 @@ Use the path from the repository root. The file must export `Button`. Check the 
 | `registries` | `["currencies"]` | Add names to the [registry check](/rules/architecture/no-duplicated-registry). Exported names ending in `Registry` already qualify. |
 | `configObjects` | `["globalConfig", "appConfig"]` | Set the list of configuration owners. The default is `["globalConfig"]`. |
 | `stockPhrases` | `["welcome to this tutorial"]` | Replace the phrase list for [docs/no-stock-filler](/rules/docs/no-stock-filler). |
-| `protectedFiles` | `["tools/verify/**"]` | Require review for additional paths in [Git comparisons](./ci.md). |
+| `protectedFiles` | `["tools/verify/**"]` | Flag changes to additional paths for review in [Git comparisons](./ci.md). |
 | `ignore` | `["fixtures/output/**"]` | Exclude findings by repository-relative path. |
 | `maxWarnings` | `3` | Fail above this many warnings. Use a nonnegative integer. |
 

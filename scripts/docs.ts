@@ -148,7 +148,7 @@ for (const [pack, rows] of groups) {
 			":::details Rule settings",
 			id === "architecture/max-exports"
 				? "Set the example limit in [slopbasher.json](/docs/configuration):"
-				: "Set the level in [slopbasher.json](/docs/configuration). Choose `warn`, `error` or `off`.",
+				: "Set the level in [slopbasher.json](/docs/configuration). Choose `notice`, `warn`, `error` or `off`.",
 			`\`\`\`json\n${JSON.stringify(configuration, null, 2)}\n\`\`\``,
 			`\`\`\`sh\nbun x slopbasher rules --why ${pack}${preset === "modules" ? "\nbun x slopbasher rules --why modules" : ""}\nbun x slopbasher explain ${id}\n\`\`\``,
 			":::",

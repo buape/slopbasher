@@ -21,6 +21,7 @@ export const palette = (enabled: boolean) => {
 		dim: paint("dim"),
 		cyan: paint("cyan"),
 		green: paint("green"),
+		notice: paint("cyan"),
 		warn: paint("yellow"),
 		error: paint("red"),
 		off: paint("dim")
@@ -73,7 +74,12 @@ export const render = (
 						properties: { coverage, summary, changes: report.changes },
 						results: findings.map((f) => ({
 							ruleId: f.rule,
-							level: f.severity === "error" ? "error" : "warning",
+							level:
+								f.severity === "notice"
+									? "note"
+									: f.severity === "warn"
+										? "warning"
+										: "error",
 							message: { text: `${f.message} ${f.action}` },
 							locations: [location(f)],
 							relatedLocations: f.related.map((r, i) => ({
@@ -92,7 +98,7 @@ export const render = (
 			...(report.changes ?? []).map((text) => `::notice::${escape(text)}`),
 			...findings.map(
 				(f) =>
-					`::${f.severity === "error" ? "error" : "warning"} file=${property(f.file)}${f.line ? `,line=${f.line}` : ""}${f.column ? `,col=${f.column}` : ""},title=${property(f.rule)}::${escape(f.message + " " + f.action)}`
+					`::${f.severity === "warn" ? "warning" : f.severity} file=${property(f.file)}${f.line ? `,line=${f.line}` : ""}${f.column ? `,col=${f.column}` : ""},title=${property(f.rule)}::${escape(f.message + " " + f.action)}`
 			),
 			...coverage.failures.map((msg) => `::error::${escape(msg)}`),
 			...coverage.notes.map((msg) => `::notice::${escape(msg)}`)
@@ -138,8 +144,10 @@ export const render = (
 				const f = group[0]!
 				const fail = f.severity === "error"
 				const position = [f.line, f.column].filter((n) => n !== undefined).join(":")
-				const severity = fail ? error : warn
-				const label = (fail ? "✖" : "⚠") + (position ? " " + position : "")
+				const severity = colors[f.severity]
+				const label =
+					{ error: "✖", warn: "⚠", notice: "ℹ" }[f.severity] +
+					(position ? " " + position : "")
 				const repeat = group.length > 1 ? ` ×${group.length}` : ""
 				const wrap =
 					label.length + f.message.length + repeat.length + f.rule.length + 6 > width
@@ -191,7 +199,7 @@ export const render = (
 	for (const note of coverage.notes) lines.push(dim("note: " + note))
 	for (const failure of coverage.failures) lines.push(error("incomplete: ") + failure)
 	if (coverage.notes.length || coverage.failures.length) lines.push("")
-	const { errors, warnings, fixable } = summary
+	const { errors, warnings, notices, fixable } = summary
 	const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`
 	const totals = []
 	if (report.status === 2) totals.push(error("✖ Incomplete"))
@@ -199,6 +207,7 @@ export const render = (
 	else if (!findings.length) totals.push(green("✓ Clean"))
 	if (errors) totals.push(error("✖ " + count(errors, "error")))
 	if (warnings) totals.push(warn("⚠ " + count(warnings, "warning")))
+	if (notices) totals.push(cyan("ℹ " + count(notices, "notice")))
 	if (fixable) totals.push(green(`${fixable} fixable`))
 	const elapsed =
 		report.elapsedMs < 1000

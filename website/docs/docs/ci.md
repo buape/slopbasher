@@ -64,7 +64,9 @@ The base configuration governs both scans. Imagine a pull request that fixes a w
 | [Weakened rules](/rules/policy/no-weakened-rules) | Rule levels, limits, required commands and warning budgets. |
 | [Expanded ignores](/rules/policy/no-expanded-ignores) | Files that lose coverage through globs, overrides or project settings. |
 | [New suppressions](/rules/policy/no-new-suppressions) | Added directives, generated markers and new baseline entries. |
-| [Protected checks](/rules/policy/protect-checks) | Workflow, hook, required script and analyzer changes that need owner review. |
+| [Protected checks](/rules/policy/protect-checks) | Workflow, hook, required script and analyzer changes to flag for owner review. |
+
+Protected-check findings are notices by default. For example, an action version bump is visible in CI without failing it, even with `--max-warnings 0`. Require code owner approval to enforce review. Findings about weakened rules, expanded ignores and new suppressions still fail by default.
 
 Keep required checks visible in package scripts so reviewers can trace a command through its helpers. For example:
 

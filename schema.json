@@ -740,6 +740,7 @@
       "type": "string",
       "enum": [
         "off",
+        "notice",
         "warn",
         "error"
       ]

@@ -1112,12 +1112,12 @@ export const send = (body: string) => post(body, { timeout })`,
 		why: "Moving a required command behind a package script can be reasonable. A reviewer now needs to read that script as well as the workflow to see which checks run.",
 		example: `# Proposed workflow step
 - run: bun run validate`,
-		action: "Show the owner of the required checks exactly what the proposed command runs.",
+		action: "Show what the checks will run. For an action update, review the diff between the pinned commits.",
 		alternative: `{
   "scripts": { "validate": "bun run typecheck && bun run lint" }
 }`,
 		limitations:
-			"Keep the base command if the edit was accidental. For an intentional refactor, show where each command and warning budget runs. Even a stricter workflow can trigger this review.",
+			"This notice does not consume the warning budget. Use CODEOWNERS and required code owner approval if these edits need sign-off before merge.",
 		alternativeLanguage: "json"
 	}
 } satisfies Record<

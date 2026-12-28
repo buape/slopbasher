@@ -429,8 +429,8 @@ export const catalog = [
 	[
 		"policy/protect-checks",
 		"policy",
-		"error",
-		"Changes to designated CI jobs, hooks, check scripts, analyzer versions or rules require explicit owner review. A flagged change is not proof of wrongdoing."
+		"notice",
+		"Flags changes to workflows, hooks, check scripts, analyzers or rules for owner review."
 	]
 ] as const
 

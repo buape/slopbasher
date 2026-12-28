@@ -40,7 +40,7 @@ Use GitHub output for workflow annotations and SARIF for tools that consume code
 | Field | What to read |
 | --- | --- |
 | `findings` | Rule, location, severity, action, related locations and whether the finding has a fix. |
-| `summary` | Error, warning and fix counts, plus totals by rule, workspace and file. |
+| `summary` | Error, warning, notice and fix counts, plus totals by rule, workspace and file. |
 | `coverage` | Files checked, engines used, skipped paths, notes and failures. |
 | `schemaVersion`, `status` | Report version and exit status. |
 | `elapsedMs`, `peakMemoryKiB` | Run time and peak memory. |
@@ -51,8 +51,8 @@ A fatal input error can return just `schemaVersion`, `status` and `error`. Check
 
 | Code | Meaning | Next step |
 | --- | --- | --- |
-| 0 | Completed within the warning budget. | Review any warnings. |
+| 0 | Completed within the warning budget. | Review any warnings or notices. |
 | 1 | Errors or too many warnings. | Open the first failing finding. |
 | 2 | Invalid input or incomplete analysis. | [Resolve the failure](./troubleshooting.md) and rerun. |
 
-With `--max-warnings 3`, three warnings pass and four fail. Without a budget, warnings alone pass. Use a single check for CI; watch keeps running across findings.
+With `--max-warnings 3`, three warnings pass and four fail. Without a budget, warnings alone pass. Notices do not affect the exit code. Use a single check for CI; watch keeps running across findings.
