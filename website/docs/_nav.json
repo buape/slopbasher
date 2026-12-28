@@ -1,0 +1,14 @@
+[
+	{
+		"text": "Docs",
+		"position": "left",
+		"link": "/docs/",
+		"activeMatch": "/docs(?:/|$)"
+	},
+	{
+		"text": "Rules",
+		"position": "left",
+		"link": "/rules/",
+		"activeMatch": "/rules(?:/|$)"
+	}
+]

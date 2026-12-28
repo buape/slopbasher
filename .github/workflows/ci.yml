@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check formatting
+        run: bun run format:check
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Build Slopbasher and check this repository
+        run: bun run check --format github
+      - name: Check regressions and policy changes
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: node dist/index.js check --changed "$BASE_SHA" --format github
+      - name: Verify committed schema
+        run: git diff --exit-code -- schema.json
+      - name: Build documentation
+        run: bun run docs:build

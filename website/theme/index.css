@@ -1,0 +1,30 @@
+:root {
+	--rp-c-brand: #096959;
+	--rp-c-brand-dark: #09574c;
+	--rp-c-brand-darker: #063b34;
+	--rp-c-brand-light: #24a58b;
+	--rp-c-brand-lighter: #91e6c9;
+	--rp-c-brand-tint: #17ae8814;
+	--rp-home-hero-title-bg: linear-gradient(96deg, #096959, #13775b);
+	--rp-home-hero-button-bg: #096959;
+	--rp-home-background-bg: #fbfcf9;
+}
+html.dark {
+	--rp-c-brand: #75dfbf;
+	--rp-c-brand-dark: #54d5af;
+	--rp-c-brand-darker: #39ca9f;
+	--rp-home-hero-title-bg: linear-gradient(96deg, #75dfbf, #b7f4d0);
+	--rp-home-background-bg: #111815;
+}
+.sb-example {
+	margin: 0 auto;
+	max-width: 46rem;
+	padding: 0 1.25rem 3rem;
+}
+.sb-example p {
+	font-size: 0.95rem;
+}
+.rp-doc h1 {
+	overflow-wrap: anywhere;
+	letter-spacing: -0.025em;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "slopbasher-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun ../scripts/docs.ts && rspress dev",
+    "build": "bun ../scripts/docs.ts && tsc --noEmit && rspress build"
+  },
+  "devDependencies": {
+    "@rspress/core": "2.2.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

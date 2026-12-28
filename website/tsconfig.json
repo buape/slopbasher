@@ -1,0 +1,14 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"lib": ["ESNext", "DOM"],
+		"types": ["bun", "react", "react-dom"],
+		"noUnusedLocals": true,
+		"noUnusedParameters": true
+	},
+	"include": ["theme", "docs", "rspress.config.ts"],
+	"exclude": ["doc_build", ".rspress"],
+	"mdx": {
+		"checkMdx": true
+	}
+}

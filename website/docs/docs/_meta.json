@@ -1,0 +1,47 @@
+[
+	{
+		"type": "file",
+		"name": "index",
+		"label": "Getting started"
+	},
+	{
+		"type": "file",
+		"name": "cli",
+		"label": "CLI"
+	},
+	{
+		"type": "file",
+		"name": "detection",
+		"label": "Automatic detection"
+	},
+	{
+		"type": "file",
+		"name": "configuration",
+		"label": "Configuration"
+	},
+	{
+		"type": "file",
+		"name": "diagnostics",
+		"label": "Reading diagnostics"
+	},
+	{
+		"type": "file",
+		"name": "fixes",
+		"label": "Safe fixes"
+	},
+	{
+		"type": "file",
+		"name": "ci",
+		"label": "Lefthook and CI"
+	},
+	{
+		"type": "file",
+		"name": "standards",
+		"label": "Companion checks"
+	},
+	{
+		"type": "file",
+		"name": "troubleshooting",
+		"label": "Troubleshooting"
+	}
+]

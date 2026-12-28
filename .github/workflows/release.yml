@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: release-${{ github.ref }}
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  snapshot:
+    name: Publish beta
+    needs: ci
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      !contains(github.event.head_commit.message, 'chore: update changelog and release')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check for CLI changes and a pending release
+        id: snapshot
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] && git diff --quiet "$BEFORE" HEAD -- src index.ts package.json bun.lock schema.json scripts/schema.ts .changeset; then
+            exit 0
+          fi
+          bun x --no-install changeset status --output "$RUNNER_TEMP/changesets.json"
+          echo "publish=$(jq 'any(.releases[]; .name == "slopbasher" and .type != "none")' "$RUNNER_TEMP/changesets.json")" >> "$GITHUB_OUTPUT"
+      - name: Publish timestamped snapshot to npm
+        if: steps.snapshot.outputs.publish == 'true'
+        run: bun run publish:snapshot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  release:
+    name: Pending Releases and stable publishing
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          github-token: ${{ secrets.BUAPEBOT_SECRET || github.token }}
+          version-script: bun run release:version
+          publish-script: bun run release:publish
+          pr-title: Pending Releases
+          commit-message: "chore: update changelog and release"
+          create-github-releases: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

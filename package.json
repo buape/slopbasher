@@ -1,0 +1,61 @@
+{
+  "name": "slopbasher",
+  "version": "0.0.1",
+  "description": "Static analysis for Buape projects with automatic workspace detection.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buapeops/slopbasher.git"
+  },
+  "homepage": "https://slopbasher.buape.com",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p website",
+    "docs:generate": "bun scripts/docs.ts",
+    "docs:dev": "cd website && bun run dev",
+    "docs:build": "cd website && bun run build",
+    "build": "bun scripts/schema.ts && bun build index.ts --target=node --packages=external --outfile=dist/index.js && chmod +x dist/index.js",
+    "prepack": "bun run build",
+    "check": "bun run build && node dist/index.js check",
+    "changeset": "changeset add",
+    "release:version": "changeset version && bun install --lockfile-only --ignore-scripts",
+    "release:publish": "changeset publish",
+    "publish:snapshot": "changeset version --snapshot beta && changeset publish --tag beta --no-git-tag",
+    "format:check": "oxfmt --check src scripts index.ts .changeset/generator.ts website/theme website/rspress.config.ts"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.2.0",
+    "@changesets/get-github-info": "0.8.0",
+    "@changesets/types": "7.1.0",
+    "@types/bun": "latest",
+    "@types/picomatch": "4.0.3",
+    "oxfmt": "0.84.0"
+  },
+  "dependencies": {
+    "get-tsconfig": "4.14.8",
+    "ignore": "7.0.18",
+    "jsonc-parser": "3.3.1",
+    "knip": "6.59.0",
+    "oxc-parser": "0.162.0",
+    "picomatch": "4.0.7",
+    "postcss": "8.5.35",
+    "typescript": "7.1.2",
+    "unbash": "6.0.6",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "bin": {
+    "slopbasher": "dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "schema.json"
+  ],
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "website",
+    "."
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
