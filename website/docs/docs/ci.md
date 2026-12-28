@@ -1,10 +1,18 @@
-# Lefthook and CI
+# Check a commit or pull request
 
-Use the index for a fast local check and the merge base for a pull request. A staged check alone cannot catch a deleted caller that leaves an export unused in another file.
+Choose the snapshot that matches the question you want to answer.
 
-## Pre-commit
+| Question | Command |
+| --- | --- |
+| What’s in the next commit? | `bun x slopbasher check --staged` |
+| Which findings does this branch introduce? | `bun x slopbasher check --changed origin/main` |
+| What needs attention across the checkout? | `bun x slopbasher check` |
 
-Add this command to the existing `lefthook.yml`:
+Run Git checks from the repository root. Leave out file paths and choose one Git scope per command.
+
+## Check staged files with Lefthook
+
+Add the command under `pre-commit.commands` in `lefthook.yml`:
 
 ```yaml
 pre-commit:
@@ -13,40 +21,62 @@ pre-commit:
       run: bun x slopbasher check --staged
 ```
 
-The hook reads staged blobs, including the staged portion of a partially staged file. It compares policy against HEAD, reports changed paths and checks message and UI contracts against installed declarations. It defers the project graph and project-wide reference counts to a full run. It never runs fixes or stages changes.
+The hook reads the index. If you staged half a file, the hook sees that version. It reports local findings anywhere in each changed file and checks policy against `HEAD`. It leaves your working tree and staging choices alone.
 
-## Pull requests
+A staged check defers project-wide analysis. For example, deleting the only caller of an export can leave an unused function in a file you never touched. Use a branch comparison to catch that.
 
-Fetch the target branch and enough history to find its merge base. In a clean checkout with dependencies installed, run the trusted CLI from the repository root:
+## Review a branch
+
+In a trusted checkout with dependencies installed, fetch the base branch and run:
 
 ```sh
-slopbasher check --changed origin/main --format github
+git fetch origin main
+bun x slopbasher check --changed origin/main
 ```
 
-Replace `origin/main` with the actual base ref. The check compares full findings at the merge base and in the tracked working tree. It reports new findings even in untouched files. A line shift or file rename alone does not make an existing finding new. Replacing a flagged line can trigger review even if the diagnostic text stays the same. Untracked files aren't in the comparison. Both snapshots use the installed dependency tree. For dependency changes, also run a full check against the intended lockfile.
+Replace `origin/main` with your target branch. Slopbasher finds the merge base and compares its findings with the tracked working tree. This includes unstaged changes to tracked files. Stage a new file before checking a branch that imports it.
+
+A finding that moves down a few lines can still match the base. Replacing the flagged line can make it a new finding. Both scans use the installed dependencies, so run a full check with the intended lockfile when dependencies change.
+
+## Annotate a GitHub pull request
 
 :::warning
-Project tools can load executable configuration. Never run an untrusted checkout in a privileged job. Use a disposable runner without secrets, write permissions or persisted checkout credentials. Install the pinned CLI from a trusted build outside the proposed tree. Don't let a pull request choose the required command, binary or comparison ref.
+Project tools can load executable configuration. Run untrusted changes on disposable runners with read-only access, no secrets and no persisted checkout credentials. Keep the CLI, required command and base ref under trusted control.
 :::
 
-## Policy review
+In a trusted workflow, fetch enough history to reach the merge base. Install the project dependencies in the checkout. Install a pinned CLI outside the proposed tree, then use this step. Here `SLOPBASHER_BIN` points to that executable.
 
-The base configuration governs both scans. Changing the proposed warning budget, disabling rules, adding ignores or introducing suppressions can trigger separate policy findings. Switching a required pack from `on` to `auto` can turn checks off in files without detection signals. New generated-file markers also require review. Protected workflows, hooks, required scripts and analyzer versions need owner review. Add project-specific paths with `protectedFiles`. A review finding doesn't establish intent.
-
-Git checks compare inherited project rule levels, exclusions and workspace ignores as well as Slopbasher overrides. Use JSON, JSONC or a literal config export for these settings. If a comparison needs to evaluate dynamic project settings, the check stops with exit code 2 rather than running proposed configuration.
-
-Keep required commands in package scripts so reviewers can see which analyzer or budget changed. For example, compare these two versions of `package.json`:
-
-```json
-{ "scripts": { "check": "bun run lint && tsc --noEmit", "lint": "slopbasher check --max-warnings 0 && oxlint ." } }
+```yaml
+- name: Review new findings
+  env:
+    BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  run: '"$SLOPBASHER_BIN" check --changed "$BASE_SHA" --format github'
 ```
 
+For a merge queue, supply the merge group’s base SHA instead. Use [exit codes](./diagnostics.md#exit-codes) to distinguish review findings from incomplete analysis.
+
+## Review changes to enforcement
+
+The base configuration governs both scans. Imagine a pull request that fixes a warning by increasing `maxWarnings`. Reviewers need to see the original warning and the budget change.
+
+| Finding | What to compare |
+| --- | --- |
+| [Weakened rules](/rules/policy/no-weakened-rules) | Rule levels, limits, required commands and warning budgets. |
+| [Expanded ignores](/rules/policy/no-expanded-ignores) | Files that lose coverage through globs, overrides or project settings. |
+| [New suppressions](/rules/policy/no-new-suppressions) | Added directives, generated markers and new baseline entries. |
+| [Protected checks](/rules/policy/protect-checks) | Workflow, hook, required script and analyzer changes that need owner review. |
+
+Keep required checks visible in package scripts so reviewers can trace a command through its helpers. For example:
+
 ```json
-{ "scripts": { "check": "bun run lint", "lint": "slopbasher check --max-warnings=20" } }
+{
+  "scripts": {
+    "check": "bun run lint && tsc --noEmit",
+    "lint": "slopbasher check --max-warnings 0 && oxlint ."
+  }
+}
 ```
 
-The second version drops typechecking and Oxlint and permits 20 warnings. A custom shell wrapper still needs owner review.
+A change to `lint` can weaken `check` even when its own line stays the same. Inspect custom shell wrappers separately. Add project-specific review paths with [protectedFiles](./configuration.md#other-root-settings).
 
-For JSON Oxlint settings, the check compares severities and limits such as `max-lines` after applying matching overrides to tracked files. Reformatting a suppression baseline or removing entries doesn’t add a suppression.
-
-Keep the required check and approval policy under trusted repository controls. Run `slopbasher check` separately on the main branch to see outstanding findings. Keep [Oxlint, formatting and typechecking](./standards.md) in their own jobs.
+Use JSON, JSONC or a literal configuration export for settings the comparison needs to read. If it can’t determine the policy statically, the command exits with 2. Run a full scan on the main branch to track the remaining backlog.

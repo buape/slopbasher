@@ -5,6 +5,7 @@ import { performance } from "node:perf_hooks"
 import { codeRules } from "./rules/code.ts"
 import { architectureRules } from "./rules/architecture.ts"
 import { carbonRules } from "./rules/carbon.ts"
+import { aiWritingRules } from "./rules/ai-writing.ts"
 import { proseRules } from "./rules/prose.ts"
 import { reactRules } from "./rules/react.ts"
 import type { Binding } from "./references.ts"
@@ -126,6 +127,7 @@ export const check = async (
 			)
 	}
 	const findings = new Map<string, Finding>()
+	const proseMatches = new Set<string>()
 	const duplicateExports = new Set<string>()
 	const derivedTypes = new Set<string>()
 	const emit: Emit = (rule, at, message, details = {}) => {
@@ -136,6 +138,9 @@ export const check = async (
 			(settings.severity(rule) === "off" ? "off" : (details.level ?? settings.severity(rule)))
 		if (severity === "off") return
 		const { file, line, column } = at
+		if (rule === "docs/no-stock-filler" || rule === "docs/no-agent-meta")
+			proseMatches.add(`${file}:${line}:${column}`)
+		if (rule.startsWith("ai-writing/") && proseMatches.has(`${file}:${line}:${column}`)) return
 		if (rule === "project/duplicate-exports")
 			for (const location of details.related ?? [])
 				duplicateExports.add(`${location.file}:${location.line}:${location.column}`)
@@ -160,7 +165,7 @@ export const check = async (
 			symbol: details.symbol,
 			source: rule.startsWith("project/") ? "project" : "slopbasher",
 			message,
-			action: details.action ?? examples[rule][1],
+			action: details.action ?? examples[rule].action,
 			related: details.related ?? [],
 			fixable: !!details.edit,
 			edit: details.edit
@@ -492,6 +497,8 @@ export const check = async (
 		}
 	}
 	proseRules(project, emit)
+	const checked = aiWritingRules(project, emit, include)
+	if (checked.size) engines.push("ai-writing")
 	reactRules(project, emit)
 	architectureRules(project, emit, refs?.bindings ?? [], notes, options.localOnly)
 	carbonRules(project, emit, notes, refs?.bindings ?? [])
@@ -503,16 +510,18 @@ export const check = async (
 			a.rule.localeCompare(b.rule) ||
 			a.message.localeCompare(b.message)
 	)
-	const codeCount = sources.filter((s) => include(s.file)).length
-	const docCount = docs.filter(include).length
+	const codeFiles = sources.filter((s) => include(s.file))
+	const docFiles = docs.filter(include)
+	for (const source of codeFiles) checked.add(source.file)
+	for (const file of docFiles) checked.add(file)
 	const report: Report = {
 		schemaVersion: 1,
 		findings: sorted,
 		summary: summarize(sorted),
 		coverage: {
-			files: codeCount + docCount,
-			sources: codeCount,
-			docs: docCount,
+			files: checked.size,
+			sources: codeFiles.length,
+			docs: docFiles.length,
 			skipped: project.skipped,
 			notes: [...notes].sort(),
 			failures,

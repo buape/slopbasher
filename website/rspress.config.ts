@@ -5,7 +5,7 @@ export default defineConfig({
 	root: join(__dirname, "docs"),
 	title: "Slopbasher",
 	description:
-		"Check TypeScript projects against Buape conventions, from unused exports to Discord message policies.",
+		"Use Slopbasher to review project dependencies, TypeScript, React, Discord messages and writing from the command line.",
 	siteOrigin: "https://slopbasher.buape.com",
 	route: { cleanUrls: true },
 	search: { mode: "local", codeBlocks: true },

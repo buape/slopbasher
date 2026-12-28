@@ -1,22 +1,45 @@
-# Companion checks
+# Run Slopbasher alongside Oxlint
 
-Configure these eight rules in Oxlint. They are separate from the Slopbasher rule count.
+Use separate commands so a failed job tells you where to look. For a Bun project that already has Oxlint, Oxfmt and TypeScript installed, these scripts give each tool a clear job:
 
-| Oxlint rule | Buape setting |
+```json
+{
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit",
+    "review": "slopbasher check"
+  }
+}
+```
+
+Run `bun run review` to check project conventions and cross-file relationships. Run `bun run typecheck` to catch compiler errors. A successful review alone tells you little about whether the project compiles.
+
+## Buape’s Oxlint settings
+
+Configure these rules in Oxlint. They complement the [Slopbasher rules](/rules/).
+
+| Oxlint rule | Team setting |
 | --- | --- |
-| `eslint/max-lines` | Warn over 500 lines in implementation files. Exclude declarations, generated files and designated registries. |
-| `node/no-process-env` | Error outside the designated environment configuration. |
+| `eslint/max-lines` | Warn above 500 lines in implementation files. Exclude declarations, generated files and designated registries. |
+| `node/no-process-env` | Restrict environment reads to the environment configuration. |
 | `eslint/no-empty` | Error on empty blocks, including catches. |
-| `eslint/no-empty-function` | Warn on unintentional empty callbacks. |
-| `eslint/no-alert` | Error in the UI. Use shared dialogs for alerts, prompts and confirmations. |
-| `eslint/no-restricted-imports` | Error on unconditionally prohibited packages and paths. |
+| `eslint/no-empty-function` | Error on unintentional empty callbacks. |
+| `eslint/no-alert` | Use shared dialogs in the UI. |
+| `eslint/no-restricted-imports` | Error on imports the project forbids everywhere. |
 | `typescript/no-unnecessary-type-assertion` | Warn with type awareness. |
-| `typescript/no-unused-vars` | Error under the project's naming policy. |
+| `typescript/no-unused-vars` | Error according to the project’s naming policy. |
 
-When `.oxlintrc.json` enables `func-style`, Slopbasher leaves declarations to Oxlint and checks function expressions. With `no-empty-function` enabled there, Oxlint owns empty callbacks. Check for overlaps yourself when using extended or executable linter configuration. Run Oxfmt and the project's typechecker independently.
+## Avoid duplicate reports
 
-## Review decisions
+If `.oxlintrc.json` enables `func-style`, Slopbasher leaves function declarations to Oxlint and still checks [function expressions](/rules/core/arrow-functions). With `no-empty-function` enabled, Oxlint owns empty callbacks.
 
-A low reference count doesn't decide whether a permission boundary belongs in its own function. Check tenant isolation, recovery, data freshness and ordering before merging similar code. Don't create a second caller to silence a warning.
+That distinction matters for this line:
 
-In the UI, check keyboard behavior and accessibility before substituting a shared control. Review spacing, wording and visual hierarchy in context. Documentation should tell readers what to do next. A phrase match cannot establish who wrote it.
+```ts
+await save().catch(() => undefined)
+```
+
+The callback has an expression. It also turns a rejected save into a fulfilled promise. [Discarded errors](/rules/core/no-swallowed-error) explains how to keep the failure visible to the caller.
+
+Check the coverage notes to see which checks Slopbasher handed to Oxlint. If your Oxlint settings come from an extended or executable config, compare the two reports before deciding which tool should own a rule.

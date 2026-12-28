@@ -349,6 +349,66 @@ export const catalog = [
 		"Configured stock introductions, closings or placeholder prose. Show the exact phrase; never claim to detect authorship."
 	],
 	[
+		"ai-writing/no-absence-narration",
+		"ai-writing",
+		"warn",
+		"Descriptions of removed features or lists of things a product leaves out."
+	],
+	[
+		"ai-writing/no-absence-tests",
+		"ai-writing",
+		"warn",
+		"Clusters of test names or assertions focused on missing behavior."
+	],
+	[
+		"ai-writing/no-chatbot-replies",
+		"ai-writing",
+		"warn",
+		"Praise, sign-offs and offers to continue a chat in standalone text."
+	],
+	[
+		"ai-writing/no-model-disclaimers",
+		"ai-writing",
+		"warn",
+		"Assistant self-descriptions and disclaimers about a model’s training or access to information."
+	],
+	[
+		"ai-writing/no-stock-intros",
+		"ai-writing",
+		"warn",
+		"Formulaic introductions that delay the main point."
+	],
+	[
+		"ai-writing/no-inflated-significance",
+		"ai-writing",
+		"warn",
+		"Grand claims about importance or legacy without a specific outcome in the phrase."
+	],
+	[
+		"ai-writing/no-vague-attribution",
+		"ai-writing",
+		"warn",
+		"Claims credited to unnamed groups of experts, critics or observers."
+	],
+	[
+		"ai-writing/no-negative-parallelism",
+		"ai-writing",
+		"warn",
+		"A rhetorical contrast that introduces a claim by negating a weaker one."
+	],
+	[
+		"ai-writing/no-vocabulary-clusters",
+		"ai-writing",
+		"warn",
+		"Several stock terms close together in a passage."
+	],
+	[
+		"ai-writing/no-citation-artifacts",
+		"ai-writing",
+		"warn",
+		"Internal citation markers or chatbot referral parameters copied into text."
+	],
+	[
 		"policy/no-weakened-rules",
 		"policy",
 		"error",

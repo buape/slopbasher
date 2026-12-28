@@ -2,17 +2,17 @@
 	{
 		"type": "file",
 		"name": "index",
-		"label": "Getting started"
+		"label": "Run your first check"
 	},
 	{
 		"type": "file",
 		"name": "cli",
-		"label": "CLI"
+		"label": "CLI reference"
 	},
 	{
 		"type": "file",
 		"name": "detection",
-		"label": "Automatic detection"
+		"label": "Which rules run here?"
 	},
 	{
 		"type": "file",
@@ -22,22 +22,22 @@
 	{
 		"type": "file",
 		"name": "diagnostics",
-		"label": "Reading diagnostics"
+		"label": "Read a report"
 	},
 	{
 		"type": "file",
 		"name": "fixes",
-		"label": "Safe fixes"
+		"label": "Preview and apply fixes"
 	},
 	{
 		"type": "file",
 		"name": "ci",
-		"label": "Lefthook and CI"
+		"label": "Check a commit or pull request"
 	},
 	{
 		"type": "file",
 		"name": "standards",
-		"label": "Companion checks"
+		"label": "Use with Oxlint"
 	},
 	{
 		"type": "file",

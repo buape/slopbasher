@@ -1,8 +1,18 @@
-```text
-$ slopbasher check src/bot
-src/bot/commands/close.ts:16:19  error  carbon/require-allowed-mentions
-  Outgoing message has no explicit allowedMentions policy.
-  Set allowedMentions: { parse: [] } and specify any intended recipients.
+## Would this show “Saved” if the request failed?
+
+```ts
+import { save } from "./draft"
+
+await save().catch(() => undefined)
+showToast("Saved")
 ```
 
-[Review the mention policy](/rules/carbon/require-allowed-mentions) or [read a report](/docs/diagnostics).
+Yes. The handler turns a failed save into a successful promise. Run `bun x slopbasher check` and you’ll see:
+
+```text
+src/save.ts:3:20  warn  core/no-swallowed-error
+  Promise rejection is discarded without recovery.
+  Propagate the rejection or handle it before continuing.
+```
+
+[Fix the save handler](/rules/core/no-swallowed-error) or [check only new findings in a pull request](/docs/ci).

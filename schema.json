@@ -114,6 +114,7 @@
           "ui",
           "tailwind",
           "docs",
+          "ai-writing",
           "modules",
           "prisma",
           "drizzle",
@@ -141,6 +142,7 @@
           "ui",
           "tailwind",
           "docs",
+          "ai-writing",
           "modules",
           "prisma",
           "drizzle",
@@ -627,6 +629,76 @@
           ]
         },
         "docs/no-stock-filler": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-absence-narration": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-absence-tests": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-chatbot-replies": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-model-disclaimers": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-stock-intros": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-inflated-significance": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-vague-attribution": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-negative-parallelism": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-vocabulary-clusters": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
+        "ai-writing/no-citation-artifacts": {
           "allOf": [
             {
               "$ref": "#/definitions/__schema3"

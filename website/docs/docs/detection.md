@@ -1,48 +1,68 @@
-# Automatic detection
+# Which rules run here?
+
+If a bot and a dashboard share a repository, you can check which workspaces use Carbon:
 
 ```sh
-slopbasher rules --why carbon
-slopbasher rules --why ui
-slopbasher rules --all --format json
+bun x slopbasher rules --why carbon
 ```
 
-A bot and dashboard can live in the same repository. Check the workspace name on each result. A Carbon import in the bot doesn't make the dashboard's `components` array a message.
+For example, a bot may import Carbon while a dashboard uses React:
 
-## What activates a pack?
+```text
+@app/bot
+  carbon: enabled (auto) · direct @buape/carbon dependency, @buape/carbon imports
 
-| Pack | Evidence |
+@app/dashboard
+  carbon: disabled (auto) · no matching evidence
+```
+
+The mode in parentheses comes from [configuration](./configuration.md). The text after it tells you what Slopbasher found. Run `bun x slopbasher rules --all --workspace @app/bot` to see individual levels.
+
+## Presets and packs
+
+A **preset** chooses a set of conventions. The default `buape` preset includes `recommended` and `strict`. A **pack** groups checks that apply to a particular kind of project or file. For example, a React app can use the React pack with any of those presets.
+
+| Pack | What activates it |
 | --- | --- |
-| `buape` | Default team preset. |
-| `project` | Package manifest. The full graph starts from the project root. |
-| `core`, `imports`, `architecture`, `config`, `comments` | JavaScript or TypeScript sources. |
-| `typescript` | TypeScript source, including TSX. |
-| `carbon` | Direct Carbon dependency or import. Message checks resolve the sender’s signature or the payload type. A method named `send` alone does not establish a Discord message. |
-| `modules` | Module entries alongside implementation folders such as `functions` or `premades`. |
-| `react`, `web` | React dependencies or imports activate React checks. DOM JSX, a browser entry or a web runtime enables web-specific control, layout, SVG and token suggestions. |
-| `ui` | Shared control exports, configured component paths, or a React workspace with shared layouts, icons or theme tokens. Substitutions require a matching implementation and compatible props, including required fields, events and children. |
-| `tailwind` | A Tailwind dependency and stylesheet directives enable margin utility and arbitrary color checks. |
+| `buape` | The default team conventions. |
+| `project` | A package manifest. Run a full check from the root for cross-workspace references. |
+| `core`, `imports`, `architecture`, `config`, `comments` | JavaScript or TypeScript source. |
+| `typescript` | TypeScript files, including TSX. |
+| `modules` | A module entry such as `modules/billing/index.ts` alongside files in `functions/`, `premades/`, `events/` or `commands/`. |
+| `carbon` | A direct Carbon dependency or import. |
+| `react` | React imports or a React dependency. |
+| `web` | A browser runtime, browser entry point or DOM elements in JSX. |
+| `ui` | Shared controls, configured component exports, or a React workspace with layouts, icons or theme tokens. |
+| `tailwind` | A Tailwind dependency with stylesheet directives. |
+| `prisma`, `drizzle`, `saykit` | The corresponding packages, imports, schemas or configuration. |
 | `docs` | Markdown, MDX or JSDoc remarks. |
-| `prisma`, `drizzle`, `saykit` | Relevant client imports, packages, schemas or configuration. |
-| `policy` | A Git checkout with enforcement files. Comparisons use the trusted base settings. |
+| `ai-writing` | Repository text in any programming language, including extensionless files. |
+| `policy` | A Git checkout with enforcement settings. Use a [Git comparison](./ci.md) to review changes. |
 
-The Drizzle and Prisma packs let [the derived type check](/rules/typescript/prefer-derived-type) compare handwritten rows with resolved query results. For example, this Drizzle query already infers the selected fields:
+## Why one file gets a finding
 
-```ts
-import { drizzle } from "drizzle-orm/postgres-js"
-import { pgTable, text } from "drizzle-orm/pg-core"
+The closest workspace declared in the root manifest or workspace YAML owns the file. A pack can be active there while a particular rule still needs more evidence.
 
-const users = pgTable("users", { id: text("id").primaryKey() })
-const db = drizzle.mock()
-type User = { id: string }
-const rows: User[] = await db.select().from(users)
+- **Carbon:** a message check follows the type of the sender or payload. A method called `reply` could belong to a different library.
+- **Shared UI:** a suggested button must handle the props and children in the original JSX. [Map a shared control](./configuration.md#register-a-shared-control) if it lives outside the usual folders.
+- **Design tokens:** import the stylesheet in the component or its application entry. A global `:root` color can match a literal. A component-local variable may be out of scope.
+- **Database results:** generate the client and install the workspace dependencies. Slopbasher needs the query’s result type to [compare a handwritten type](/rules/typescript/prefer-derived-type).
+
+A module-specific rule can need two packs. For example, [module boundaries](/rules/architecture/module-boundaries) belongs to `architecture` and uses the `modules` preset. Check both names with `rules --why`.
+
+## Review writing across the repository
+
+```sh
+bun x slopbasher rules --why ai-writing
+bun x slopbasher check README.md
 ```
 
-Remove the repeated annotation when you can rely on inference. Use the pack overrides to disable database checks without turning off general TypeScript checks.
+The `docs` pack focuses on authored Markdown and skips fenced examples and quotations. The `ai-writing` pack reads text as written, including code samples, string literals, comments and test names. It skips binary files and respects project exclusions. The phrase checks target English.
 
-## Workspace versus file
+The [absence narration rule](/rules/ai-writing/no-absence-narration) flags passages about removed behavior. The [test rule](/rules/ai-writing/no-absence-tests) groups nearby negative checks so you can review them together. Keep a restriction if it changes what the reader should do or protects a real requirement.
 
-Slopbasher reads workspace patterns from the root manifest or workspace YAML. The closest recognized workspace owns a file. A workspace's active list is a starting point: React checks target JSX or React imports, and prose checks skip fenced examples and quotations. Generated paths, declaration files and recognized build outputs are listed under skipped files. Adding a generated comment to ordinary source does not exclude it.
+Some checks draw on [Wikipedia’s guide to signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing). Use a match to review the wording. A phrase alone can’t tell you who wrote it.
 
-For a design-token suggestion, import the stylesheet from the component or from an application entry that imports the component. Slopbasher checks global declarations such as `:root` and skips private selectors and colors that vary by theme, including overrides in another imported stylesheet.
+## Check the scan scope
 
-If a pack lacks evidence, check that the dependency belongs to the right package and the source isn't ignored. Use [a scoped configuration](./configuration.md) for exceptions. Forcing a pack on cannot create a missing shared component or prove what a dynamic loader imports.
+Slopbasher follows `.gitignore` and skips symlinks, dependencies and common build directories. Recognized generated files and declarations appear under `coverage.skipped`. Use [overrides](./configuration.md) to change a rule for a particular path.

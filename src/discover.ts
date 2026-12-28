@@ -239,6 +239,7 @@ export const discover = (directory: string, config: Config = {}) => {
 			skipped.push(file)
 			continue
 		}
+		ws.enable("ai-writing", "repository files of any extension")
 		if (file.endsWith(".prisma")) ws.enable("prisma", file)
 		if (file.endsWith(".css") && !file.endsWith(".module.css")) {
 			try {
@@ -773,7 +774,7 @@ export const discover = (directory: string, config: Config = {}) => {
 			if (!source.text.includes("@remarks")) packs.delete("docs")
 		} else if (prose.test(file)) {
 			for (const key of packs)
-				if (!["docs", "policy", "buape"].includes(key)) packs.delete(key)
+				if (!["docs", "ai-writing", "policy", "buape"].includes(key)) packs.delete(key)
 		}
 		const effective = settings(file, packs)
 		scopes.set(file, effective)

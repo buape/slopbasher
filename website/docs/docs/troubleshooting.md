@@ -1,27 +1,59 @@
 # Troubleshooting
 
-## A check exits with 2
+## The command exits with 2
 
-Read the first failure in the text report or `coverage.failures` in JSON. Check the configuration path and rule ID, install the target project's dependencies and generate required clients. Run from the directory that owns the workspace manifest. For a missing merge base, fetch both branches and sufficient history.
+Find the first `incomplete:` line in the text report. In JSON, check `error` or the first entry in `coverage.failures`.
 
-## A rule isn't listed
+| Symptom | What to try |
+| --- | --- |
+| Invalid configuration | Check the reported key. Use one default config file or pass `--config` explicitly. |
+| Project analysis fails to load | Run from the workspace root, install the checkout’s dependencies and check the project configuration. |
+| Missing client declarations | Run the project’s database generation script, then rerun the check. |
+| Missing merge base | Fetch both branches and enough history to find their common ancestor. |
+| Unknown workspace | Run `bun x slopbasher rules` and copy the package name or use its repository-relative directory. |
+
+## A rule is missing
+
+Start with the pack, then the rule, then the file:
 
 ```sh
-slopbasher rules --all
-slopbasher rules --why ui
-slopbasher explain ui/prefer-shared-control
+bun x slopbasher rules --why ui
+bun x slopbasher explain ui/prefer-shared-control
+bun x slopbasher check apps/dashboard/src/Form.tsx
 ```
 
-Check the target workspace, then check the file type and matching overrides. A UI dependency alone doesn't establish that a shared Button exists. Supply a verified export in [configuration](./configuration.md) when the control lives outside the detected paths.
+If the workspace lists `ui` as disabled, [check its activation criteria](./detection.md). If the pack is active, inspect file overrides and confirm the shared button accepts the props you supplied. You can [register its export](./configuration.md#register-a-shared-control) when it lives in a design package.
 
 ## An unused file runs in production
 
-Find the entry point that starts it. A string assembled at runtime may be invisible to static analysis. Check the loader notes and the actual package exports. Preserve the file while you verify registration. For a report, include the rule ID, relative path, relevant import and loader, and a redacted coverage note.
+Find the command, worker or plugin that loads the file. A path assembled at runtime can hide the connection from a static scan. Check the package entry points and the loader notes in the report. Keep the file until you can account for the production caller.
 
-## The hook and the full scan disagree
+## The hook and my editor disagree
 
-Inspect `git diff --cached` and `git diff` separately. The hook sees staged content and defers project-wide analysis. Run `slopbasher check` to inspect all files. Use [changed mode](./ci.md) to separate new findings from the base branch.
+```sh
+git diff --cached
+git diff
+bun x slopbasher check --staged
+```
 
-## There is no automatic edit
+The first diff shows what the hook reads. The second shows edits you’re still working on. For project-wide reference counts, run a full check. For a branch review, [compare against the merge base](./ci.md#review-a-branch).
 
-Check `fixable` on the individual finding. Even a fix-capable rule can require manual review. See [safe fixes](./fixes.md).
+## A new import fails only in changed mode
+
+Run `git status --short`. A file marked `??` is untracked. Review it and stage it if it belongs in the change. The branch comparison can then resolve imports of that file.
+
+## The fix command leaves a finding
+
+```sh
+bun x slopbasher fix --dry-run
+```
+
+Check `fixable` on the finding in [JSON output](./diagnostics.md#save-a-report). Only verified alias edits qualify. [Review the eligibility checks](./fixes.md#why-an-import-needs-review) if an import looks safe.
+
+## A writing warning points to an example
+
+The writing pack reads quoted text, code samples and test names. If your project intentionally stores sample conversations, [scope a rule override](./configuration.md#tune-a-pack-or-a-rule) to that directory. Keep useful tests for privacy and permissions.
+
+## Share a reproducible finding
+
+Include the installed version, command, rule ID, repository-relative path and the smallest relevant code or configuration excerpt. Add redacted coverage notes if the issue involves a loader or missing types. Remove credentials and private data before sharing.

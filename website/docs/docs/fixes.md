@@ -1,26 +1,38 @@
-# Safe fixes
+# Preview and apply fixes
+
+Slopbasher can rewrite an import when it verifies that the project alias and the relative path reach the same file. Start with a preview:
 
 ```sh
-slopbasher fix src --dry-run
-slopbasher fix src
+bun x slopbasher fix src --dry-run
+```
+
+Suppose `~/*` points to `src/*`. In `src/bot/commands/close.ts`, this edit keeps the target at `src/env.ts`:
+
+```diff
+ import { log } from "~/log"
+-import { env } from "../../env"
++import { env } from "~/env"
+```
+
+The preview lists each proposed replacement and reports findings against the files on disk. Check that your runtime supports the alias before applying the patch.
+
+## Apply the patch
+
+```sh
+bun x slopbasher fix src
 git diff -- src
 ```
 
-Preview prints each proposed replacement and keeps the current findings. Apply writes eligible edits and rechecks the project. The exit code describes the remaining findings. Run the preview again to confirm no edits remain.
+Slopbasher writes eligible edits, reruns analysis and returns the status of the remaining findings. Review the diff, run the project’s typecheck and stage the changes yourself.
 
-## Import aliases
+## Why an import needs review
 
-[Prefer project alias](/rules/imports/prefer-project-alias) can replace a parent-relative path with a configured alias when both resolve to the same file in the same workspace. For example, a project mapping `~/*` to `src/*` may get this edit inside `src/bot/commands/close.ts`:
+An [alias suggestion](/rules/imports/prefer-project-alias) and a safe edit have different requirements. Look at `fixable` on the individual JSON finding.
 
-```diff
--import { message } from "../message"
-+import { message } from "~/bot/message"
-```
+- For a value import, the same file must already import a value through that alias prefix. A type-only import has no runtime lookup.
+- Public entry points and explicit JavaScript extensions can affect how consumers load the module. Review those paths manually.
+- Both paths must resolve to the same target in the same workspace. Check for conflicting build-tool aliases.
 
-The TypeScript resolver must confirm both paths. For a value import, the same file must already use that alias prefix. Public entries stay unchanged. A suggestion without an edit needs review. Check that your runtime supports your TypeScript paths. Slopbasher leaves explicit JavaScript extensions and ambiguous replacements alone.
+If a file changes during the scan, edits overlap or the result fails to parse, inspect `git diff` before retrying. Pause any editor action that rewrites files on save.
 
-If the source changes during analysis, edits overlap or the result fails to parse, inspect the diff and rerun the preview. Keep your editor from rewriting files while fixes run. No files are staged.
-
-## Manual decisions
-
-Review public APIs, dependency use, helper ownership and Discord recipients yourself. Slopbasher won't remove code, inline functions, uninstall packages or change who receives a mention. Run your formatter and typechecker separately.
+For decisions about public exports, Discord recipients or writing, open the [rule reference](/rules/) and compare the example with your code.

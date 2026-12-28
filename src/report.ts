@@ -81,7 +81,7 @@ export const render = (report: Report, format: string, stats = false) => {
 								name: "slopbasher",
 								rules: [...new Set(findings.map((f) => f.rule))].map((id) => ({
 									id,
-									help: { text: examples[id][1] },
+									help: { text: examples[id].action },
 									helpUri: `https://slopbasher.buape.com/rules/${id}`
 								}))
 							}

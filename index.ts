@@ -120,7 +120,8 @@ const main = async () => {
 			id,
 			preset,
 			severity,
-			description,
+			title,
+			why,
 			example,
 			action,
 			alternative,
@@ -131,7 +132,15 @@ const main = async () => {
 		output(
 			format === "json"
 				? JSON.stringify(rule, null, 2)
-				: `${id}  ${preset} · ${severity}\n${description}\n\nExample: ${example}\nAction: ${action}\nAlternative: ${alternative}\nLimit: ${limitations}\nFix: ${fixable ? "verified imports only" : "manual review"}\nConfig: ${JSON.stringify(configuration)}`
+				: [
+						title,
+						`${id}  ${preset} · ${severity}${fixable ? " · fix --dry-run" : ""}`,
+						why.replaceAll("`", ""),
+						`Example\n${example}`,
+						`${action}\n\n${alternative}`,
+						limitations.replaceAll("`", ""),
+						`Example config: ${JSON.stringify(configuration)}`
+					].join("\n\n")
 		)
 		return 0
 	}

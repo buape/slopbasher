@@ -20,6 +20,7 @@ export const packs = [
 	"ui",
 	"tailwind",
 	"docs",
+	"ai-writing",
 	"modules",
 	"prisma",
 	"drizzle",

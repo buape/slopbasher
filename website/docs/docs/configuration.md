@@ -1,48 +1,93 @@
-# Configuration
+# Configure a project
 
-Create **one** of `slopbasher.json` or `slopbasher.jsonc` in the root. Use `slopbasher init` for a preview. The schema ships with the CLI.
+Start with a change you can check. Suppose you want to treat discarded promise rejections as errors in the API while keeping the default warning elsewhere.
+
+Create `slopbasher.json` or `slopbasher.jsonc` at the repository root. Use one file. To preview a starter configuration, run `bun x slopbasher init`.
 
 ```json
 {
   "$schema": "./node_modules/slopbasher/schema.json",
   "extends": ["buape"],
-  "packs": { "carbon": "auto", "react": "auto" },
-  "rules": {
-    "architecture/max-exports": ["warn", { "max": 12 }]
-  },
   "overrides": [
     {
-      "files": ["apps/dashboard/**/*.tsx"],
-      "packs": { "react": "on" },
-      "rules": { "react/no-pass-through-component": "error" }
+      "files": ["apps/api/**/*.ts"],
+      "rules": {
+        "core/no-swallowed-error": "error"
+      }
     }
   ]
 }
 ```
 
-Here a pass-through dashboard component is an error. The same rule elsewhere keeps its detected default. Run `slopbasher check apps/dashboard` to see file-level results; `rules` shows workspace defaults.
+Run `bun x slopbasher check apps/api` to see the level on matching files. The `rules` command shows workspace defaults, so a file override can differ from its output.
 
-## Precedence
+## Choose a starting point
 
-1. `recommended` selects general checks. `strict` adds stricter checks. The default `buape` includes both and adds team conventions. Technology packs follow their own detection. You can include pack names in `extends`.
-2. Set individual packs to `auto` for detection, `on` to request a pack or `off` to disable it.
-3. Use `off`, `warn` or `error` for individual rules. An explicit rule level takes precedence over a pack setting. Required analysis and source evidence still have to exist.
-4. Matching overrides apply in order after root settings. Later values replace earlier values for the same key. Use repository-relative globs. Root `ignore` patterns exclude findings even if a rule is enabled.
-
-Existing project analysis levels and exclusions apply to `project/*` unless you set an explicit level. Run `slopbasher rules --all` to see which levels come from project settings. Review coverage notes for exclusions and suppressed findings. An explicit severity does not undo a suppression.
-
-Only `architecture/max-exports` accepts an options tuple. Its limit is a positive integer. Unknown keys, invalid levels and conflicting default config files stop analysis with exit 2. Select a single file with `--config` if necessary.
-
-## Project-specific evidence
-
-| Root option | Value |
+| Preset | Use it for |
 | --- | --- |
-| `components` | Map an exported control name to its source path, for example `{"Button":"src/ui/button.tsx"}`. The named value export must exist. |
-| `registries` | Names of authoritative lists or objects in addition to exported names ending in `Registry`. |
-| `configObjects` | Owner names for configuration checks. Defaults to `["globalConfig"]`. |
-| `stockPhrases` | Replacement list of phrases for the [prose rule](/rules/docs/no-stock-filler). |
-| `protectedFiles` | Additional globs requiring review in [Git comparisons](./ci.md). |
-| `ignore` | Globs to omit from findings. New exclusions require policy review. |
-| `maxWarnings` | Nonnegative warning budget. Without a budget, warnings alone pass. |
+| `recommended` | General checks such as broken imports and discarded failures. |
+| `strict` | Recommended checks plus closer review of exports, cycles and type assertions. |
+| `buape` | Both sets plus team conventions such as arrow functions and import aliases. This is the default. |
 
-Use `rules --why` to check detection before adding overrides. Keep the policy that reviews a change on the trusted branch.
+Technology packs follow [automatic detection](./detection.md). To request one explicitly, include its name in `extends` or set its mode under `packs`.
+
+## Tune a pack or a rule
+
+This configuration starts with general checks, sets a limit of 18 callable exports per file and makes an exception for sample conversations:
+
+```json
+{
+  "extends": ["recommended"],
+  "packs": { "react": "auto" },
+  "rules": {
+    "architecture/max-exports": ["warn", { "max": 18 }]
+  },
+  "overrides": [
+    {
+      "files": ["examples/chat/**"],
+      "rules": { "ai-writing/no-chatbot-replies": "off" }
+    }
+  ]
+}
+```
+
+- **Pack modes:** `auto` follows detection, `on` requests the pack and `off` disables it. Enabling a pack still requires the code or types the rule examines.
+- **Rule levels:** `off`, `warn` or `error`. An explicit level wins over pack settings. Only [max-exports](/rules/architecture/max-exports) accepts an options tuple. Its limit must be a positive integer.
+- **Overrides:** use repository-relative globs. Matching entries apply in order after root settings. The last value for a key wins. An override that selects a base preset replaces the inherited base selection.
+- **Ignore:** root `ignore` patterns exclude findings even for explicitly enabled rules. Prefer an override when only one rule needs an exception.
+
+For `project/*`, existing project analysis settings can supply a level or exclusion. An explicit rule level takes precedence over the inherited level. Check the report notes for separate suppressions.
+
+## Register a shared control
+
+If the dashboard’s button lives in a design package, point Slopbasher to its named value export:
+
+```json
+{
+  "components": {
+    "Button": "packages/design/src/Button.tsx"
+  }
+}
+```
+
+Use the path from the repository root. The file must export `Button`. Check the consuming workspace’s imports, then run `bun x slopbasher rules --why ui`.
+
+## Other root settings
+
+| Key | Example | Effect |
+| --- | --- | --- |
+| `registries` | `["currencies"]` | Add names to the [registry check](/rules/architecture/no-duplicated-registry). Exported names ending in `Registry` already qualify. |
+| `configObjects` | `["globalConfig", "appConfig"]` | Set the list of configuration owners. The default is `["globalConfig"]`. |
+| `stockPhrases` | `["welcome to this tutorial"]` | Replace the phrase list for [docs/no-stock-filler](/rules/docs/no-stock-filler). |
+| `protectedFiles` | `["tools/verify/**"]` | Require review for additional paths in [Git comparisons](./ci.md). |
+| `ignore` | `["fixtures/output/**"]` | Exclude findings by repository-relative path. |
+| `maxWarnings` | `3` | Fail above this many warnings. Use a nonnegative integer. |
+
+## Check a configuration
+
+```sh
+bun x slopbasher rules --all --config slopbasher.json
+bun x slopbasher check --config slopbasher.json
+```
+
+Unknown keys, invalid levels and conflicting settings stop the run with exit code 2. If you use `--config` with a Git comparison, the file must be tracked in both snapshots.

@@ -11,15 +11,10 @@ import {
 export const codeFile = /\.[cm]?[jt]sx?$/i
 export const declarationFile = /\.d\.[cm]?ts$/i
 
-export const readSource = (
-	root: string,
-	file: string,
-	text = readFileSync(join(root, file), "utf8")
-) => {
-	const parsed = parseSync(file, text, { sourceType: "unambiguous" })
+export const locations = (file: string, text: string) => {
 	const starts = [0]
 	for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1)
-	const at = (offset: number) => {
+	return (offset: number) => {
 		let lo = 0,
 			hi = starts.length
 		while (hi - lo > 1) {
@@ -29,11 +24,19 @@ export const readSource = (
 		}
 		return { file, line: lo + 1, column: offset - starts[lo]! + 1 }
 	}
+}
+
+export const readSource = (
+	root: string,
+	file: string,
+	text = readFileSync(join(root, file), "utf8")
+) => {
+	const parsed = parseSync(file, text, { sourceType: "unambiguous" })
 	return {
 		file,
 		text,
 		parsed,
-		at,
+		at: locations(file, text),
 		payloads: new Set<number>(),
 		httpCalls: new Set<number>(),
 		computations: new Set<number>(),

@@ -3,6 +3,8 @@ import { join } from "node:path"
 import type { Project } from "../discover.ts"
 import type { Emit } from "../check.ts"
 
+export const historyPath = /(?:^|\/)(?:changelog|adr|decisions|history|release-notes)(?:[./-]|$)/i
+
 export const proseRules = (project: Project, emit: Emit) => {
 	for (const { parsed, at } of project.sources)
 		for (const comment of parsed.comments) {
@@ -57,8 +59,7 @@ export const proseRules = (project: Project, emit: Emit) => {
 	]
 	for (const file of project.docs) {
 		const text = readFileSync(join(project.root, file), "utf8")
-		const history =
-			/(?:^|\/)(?:changelog|adr|decisions|history|release-notes)(?:[./-]|$)/i.test(file)
+		const history = historyPath.test(file)
 		let fence = "",
 			front = false,
 			html = false

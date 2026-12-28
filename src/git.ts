@@ -384,7 +384,7 @@ const comparePolicy = async (
 			severity: level,
 			source: "slopbasher",
 			workspace: ".",
-			action: examples[rule][1],
+			action: examples[rule].action,
 			fixable: false,
 			related: []
 		})
@@ -459,6 +459,7 @@ const comparePolicy = async (
 			const applicable = ruleIds.filter(
 				(rule) =>
 					rule.startsWith("policy/") ||
+					rule.startsWith("ai-writing/") ||
 					(rule.startsWith("docs/")
 						? prose
 						: rule.startsWith("project/")

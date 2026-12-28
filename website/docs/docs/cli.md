@@ -1,42 +1,70 @@
-# CLI
+# CLI reference
+
+Run commands from the repository root. The examples use a local installation. If the executable is already on your PATH, you can call `slopbasher` directly.
 
 ```sh
-slopbasher
-slopbasher check src scripts
-slopbasher stats --workspace @app/dashboard
+bun x slopbasher [command] [paths...] [options]
 ```
 
-The default command is `check`. Paths and `--workspace` restrict the reported findings. Other files still supply references and project context. Use a workspace package name or its directory relative to the repository root.
+## Check a file, directory or workspace
 
-## Commands
+```sh
+bun x slopbasher
+bun x slopbasher check src/bot scripts/seed.ts
+bun x slopbasher stats --workspace @app/dashboard
+```
+
+The default command is `check`. Paths and `--workspace` filter the reported findings. A caller in another workspace can still count as a reference. For a workspace, use its package name or repository-relative directory.
+
+| Command | When to use it |
+| --- | --- |
+| `check [paths...]` | Read each finding and its suggested action. |
+| `stats [paths...]` | Group findings by rule, workspace and file. The grouping is for text output. |
+| `watch [paths...]` | Rerun the check as you edit. Stop with Ctrl+C. |
+| `fix [paths...] --dry-run` | [Preview eligible edits](./fixes.md). |
+| `fix [paths...]` | Apply the edits and check the result. |
+
+Watch polls files and configuration about twice a second between scans. With `--format json`, each run prints a separate JSON document. Use `--output` outside the checkout to keep the latest report.
+
+## Inspect a rule
+
+```sh
+bun x slopbasher rules --why carbon
+bun x slopbasher explain carbon/require-allowed-mentions
+```
+
+Use a pack name with `--why` and a full rule ID with `explain`.
 
 | Command | Result |
 | --- | --- |
-| `check [paths...]` | Run a read-only analysis. |
-| `stats [paths...]` | Group the same diagnostics by rule, workspace and file in text mode. |
-| `rules` | List active rules with severity, source, preset or configuration origin and fix availability. |
-| `rules --all` | Include inactive rules and evidence for detected and inactive packs. |
-| `rules --why carbon` | Show the evidence and mode for one pack per workspace. Use a pack name, not a rule ID. |
-| `explain carbon/require-allowed-mentions` | Read the rule, example, action, alternative, limits and configuration offline. |
-| `init` | Preview a minimal configuration. Confirm interactively or pass `--yes` to write it. Noninteractive preview writes nothing. Existing files are protected. |
-| `fix [paths...] --dry-run` | Preview [eligible replacements](./fixes.md) without writing. |
-| `fix [paths...]` | Apply verified edits, then check the result. |
-| `watch [paths...]` | Rerun full analysis when discovered files or configuration change. Stop with Ctrl+C. |
+| `rules` | Active rules, their severity and where the level came from. |
+| `rules --all` | Also show disabled rules and packs. |
+| `rules --why <pack>` | Show the pack’s activation mode and evidence for each workspace. |
+| `explain <rule>` | Read an offline example, a suggested edit and the default setting. |
+| `init` | Preview a [configuration](./configuration.md). In a terminal, confirm to write it. |
+| `init --yes` | Write `slopbasher.json` immediately if neither default config file exists. |
 
-Watch checks for changes about twice a second between scans. It writes a fresh report on each run. Use `--output` outside the project to retain the latest snapshot. Successive JSON reports on stdout are separate documents.
+Use `--workspace` with `rules` to narrow the list. Choose either `--all` or `--why`. A noninteractive `init` prints the preview unless you pass `--yes`.
 
-## Options
+## Compare Git snapshots
 
-| Option | Applies to |
+```sh
+bun x slopbasher check --staged
+bun x slopbasher stats --changed origin/main
+```
+
+Use one [Git scope](./ci.md) with `check` or `stats`. Leave out positional paths. You can still filter by workspace.
+
+## Reporting options
+
+| Option | Effect |
 | --- | --- |
-| `--workspace <name>` | Checks, stats, fixes, watch and rule discovery. |
-| `--staged` | Check or stats against the Git index. |
-| `--changed <ref>` | Check or stats against the merge base with a Git ref. |
-| `--config <path>` | Select a JSON or JSONC file instead of automatic discovery. |
-| `--format text\|json\|sarif\|github` | Analysis commands. Rules and explain accept text and JSON. |
-| `--output <path>` | Write the report to a file instead of stdout. Use a dedicated file; existing content is replaced. |
-| `--max-warnings <n>` | Fail when the warning count exceeds this nonnegative budget. |
-| `--no-color` | Plain text, also the default. |
-| `-h`, `--help`, `-v`, `--version` | Show usage or version and exit. |
+| `--config <path>` | Read a specific JSON or JSONC file for analysis or rule discovery. |
+| `--format <format>` | Choose `text`, `json`, `sarif` or `github`. Use text or JSON for `rules` and `explain`. |
+| `--output <path>` | Write the report to a file, replacing its contents. |
+| `--max-warnings <n>` | Fail above this many warnings. Set 0 to require a clean run. |
+| `--no-color` | Request plain text, also the default. |
+| `-h`, `--help` | Print usage. |
+| `-v`, `--version` | Print the installed version. |
 
-Use one [Git scope](./ci.md) at a time, without positional path filters. Run Git checks from the repository root. See [exit codes](./diagnostics.md#exit-codes).
+See [report formats and exit codes](./diagnostics.md#exit-codes) for CI integration.
