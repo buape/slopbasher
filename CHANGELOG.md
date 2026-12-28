@@ -1,5 +1,11 @@
 # slopbasher
 
+## 0.1.1
+
+### Patch Changes
+
+- [`faf78b5`](https://github.com/buape/slopbasher/commit/faf78b56ef6dce77291871b9f2a9f0300a8d3ad8) - Keep Carbon commands and listeners in their own modules when the only reference is a direct client registration. Report optional peer dependencies only when the package root loads them eagerly, not when a separate integration uses them.
+
 ## 0.1.0
 
 ### Minor Changes
