@@ -44,6 +44,7 @@ export const collectReferences = async (
 	// imported through a nested tsconfig with a different ID.
 	const declarations = new Map<string, Binding>()
 	const uses = new Map<string, Location[]>()
+	const registeredUses = new Set<Location>()
 	const edges: {
 		parent: string
 		child: string
@@ -432,7 +433,10 @@ export const collectReferences = async (
 						if (ts.isExportAssignment(parent) && parent.expression === id) continue
 						if (key.includes("/node_modules/")) continue
 						const locations = uses.get(key) ?? []
-						locations.push(position(source, id))
+						const location = position(source, id)
+						if (source.carbonRegistrations.has(id.getStart()))
+							registeredUses.add(location)
+						locations.push(location)
 						uses.set(key, locations)
 					}
 				}
@@ -493,5 +497,5 @@ export const collectReferences = async (
 		notes.add(
 			`${unresolved.size} unresolved import bindings; e.g. ${[...unresolved].slice(0, 3).join(", ")}`
 		)
-	return { bindings, notes: [...notes], protectedFiles, loaders }
+	return { bindings, notes: [...notes], protectedFiles, loaders, registeredUses }
 }

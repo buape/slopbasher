@@ -75,7 +75,7 @@ bun run build`,
 		action: "Require the peer if every caller loads it. Otherwise isolate the integration that uses it.",
 		alternative: '{ "peerDependencies": { "react": "^19.0.0" } }',
 		limitations:
-			"If only a separate adapter imports React, keep the peer optional. Check that a consumer can import the main entry with the adapter’s dependencies absent."
+			"Checks static imports, re-exports and direct top-level require calls from the package root. Peers confined to a separate adapter or loaded on demand can stay optional."
 	},
 	"project/unlisted-dependencies": {
 		title: "Declare a dependency where you import it",
@@ -342,7 +342,7 @@ summary.textContent = formatTotal(total)`,
 const formatTotal = (cents: number) => \`$\${(cents / 100).toFixed(2)}\`
 summary.textContent = formatTotal(total)`,
 		limitations:
-			"One reference can run thousands of times. Keep a dedicated module for shared policy or a stable boundary, even when only one file calls it."
+			"Keep a dedicated module for shared policy or a stable boundary. Direct construction in a Carbon Client's commands or listeners array is excluded."
 	},
 	"imports/no-redundant-reexport": {
 		title: "Import from the defining module",

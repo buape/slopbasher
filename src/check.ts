@@ -10,7 +10,12 @@ import { proseRules } from "./rules/prose.ts"
 import { reactRules } from "./rules/react.ts"
 import { type Config, type Level } from "./config.ts"
 import { discover, type Project } from "./project/discover.ts"
-import { analyzeGraph, projectRules, type GraphAnalysis } from "./project/graph.ts"
+import {
+	analyzeGraph,
+	eagerPackageImports,
+	projectRules,
+	type GraphAnalysis
+} from "./project/graph.ts"
 import { collectReferences, type Binding } from "./project/references.ts"
 import type { Location } from "./project/source.ts"
 import { summarize, type Finding, type Report } from "./report.ts"
@@ -334,8 +339,27 @@ export const check = async (
 	const deadFiles = new Set<string>()
 	const unused = new Set<string>()
 	const descriptions = new Map(catalog.map(([id, , , desc]) => [id, desc]))
+	const eagerImports = new Map<string, ReturnType<typeof eagerPackageImports>>()
 	for (const issue of graph?.issues ?? []) {
 		const { file, symbol, type, rule } = issue
+		if (type === "optionalPeerDependencies") {
+			const ws = owner(file)
+			let imports = eagerImports.get(ws.dir)
+			if (!imports) eagerImports.set(ws.dir, (imports = eagerPackageImports(project, ws)))
+			const use = imports.get(symbol)
+			if (use)
+				emit(
+					rule,
+					{ file, line: issue.line, column: issue.col },
+					`${symbol} is optional but imported when loading the package root.`,
+					{
+						level: graph?.inherited.get(rule),
+						symbol,
+						related: [use]
+					}
+				)
+			continue
+		}
 		if (
 			(type === "dependencies" || type === "devDependencies") &&
 			(reachedPackages.get(owner(file).dir)?.has(symbol) ||
@@ -344,14 +368,9 @@ export const check = async (
 			continue
 		if (
 			project.skipped.includes(file) &&
-			![
-				"unresolved",
-				"unlisted",
-				"binaries",
-				"dependencies",
-				"devDependencies",
-				"optionalPeerDependencies"
-			].includes(type)
+			!["unresolved", "unlisted", "binaries", "dependencies", "devDependencies"].includes(
+				type
+			)
 		)
 			continue
 		const key = `${file}:${symbol}`
@@ -427,7 +446,8 @@ export const check = async (
 			notes.add(`${file}:${binding.line} ${name}: ${uncertain.join(", ")}`)
 			continue
 		}
-		if (uses.length === 1 && uses[0]!.file !== file)
+		const use = uses[0]
+		if (uses.length === 1 && use && use.file !== file && !refs?.registeredUses.has(use))
 			emit("imports/no-single-use-export", binding, `${name} has one verified reference.`, {
 				related: uses,
 				symbol: name

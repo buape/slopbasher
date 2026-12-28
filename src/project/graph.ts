@@ -9,7 +9,8 @@ import {
 } from "knip/session"
 import type { Expression } from "oxc-parser"
 import picomatch from "picomatch"
-import { readSource } from "./source.ts"
+import { readSource, type Location } from "./source.ts"
+import type { Project } from "./discover.ts"
 import { readJson } from "../config.ts"
 
 export const projectRules = {
@@ -347,6 +348,69 @@ export const projectPolicy = async (root: string, files: string[]) => {
 	} finally {
 		rmSync(temp, { recursive: true, force: true })
 	}
+}
+
+// A peer used only by a subpath, a test, or a lazy import isn't required to load the package.
+export const eagerPackageImports = (project: Project, workspace: ReturnType<Project["owner"]>) => {
+	const dependencies = new Map<string, Location>()
+	const pending = new Set(workspace.runtimeEntries)
+	for (const file of pending) {
+		const source = project.sourcesByFile.get(file)
+		if (!source || project.owner(file) !== workspace) continue
+		const record = (specifier: string, offset: number) => {
+			const target = project.resolveImport(file, specifier)
+			if (target) pending.add(target)
+			else if (!/^[.#/]/.test(specifier)) {
+				const name = specifier
+					.split("/")
+					.slice(0, specifier.startsWith("@") ? 2 : 1)
+					.join("/")
+				if (!dependencies.has(name)) dependencies.set(name, source.at(offset))
+			}
+		}
+		const requireCall = (expr: Expression | null | undefined) => {
+			if (
+				expr?.type === "CallExpression" &&
+				!expr.optional &&
+				expr.callee.type === "Identifier" &&
+				expr.callee.name === "require" &&
+				expr.arguments[0]?.type === "Literal" &&
+				typeof expr.arguments[0].value === "string"
+			)
+				record(expr.arguments[0].value, expr.arguments[0].start)
+		}
+		for (const stmt of source.parsed.program.body) {
+			if (
+				stmt.type === "ImportDeclaration" &&
+				stmt.importKind !== "type" &&
+				(!stmt.specifiers.length ||
+					stmt.specifiers.some(
+						(s) => s.type !== "ImportSpecifier" || s.importKind !== "type"
+					))
+			)
+				record(stmt.source.value, stmt.source.start)
+			if (
+				(stmt.type === "ExportAllDeclaration" || stmt.type === "ExportNamedDeclaration") &&
+				stmt.source &&
+				stmt.exportKind !== "type" &&
+				(stmt.type === "ExportAllDeclaration" ||
+					!stmt.specifiers.length ||
+					stmt.specifiers.some((s) => s.exportKind !== "type"))
+			)
+				record(stmt.source.value, stmt.source.start)
+			const declaration = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt
+			if (declaration?.type === "VariableDeclaration")
+				for (const binding of declaration.declarations) requireCall(binding.init)
+			if (stmt.type === "ExpressionStatement")
+				requireCall(
+					stmt.expression.type === "AssignmentExpression" &&
+						stmt.expression.operator === "="
+						? stmt.expression.right
+						: stmt.expression
+				)
+		}
+	}
+	return dependencies
 }
 
 export const analyzeGraph = (

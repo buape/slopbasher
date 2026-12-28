@@ -735,6 +735,25 @@ export const contracts = (
 				identity: `${decl.path}:${decl.index}`
 			})
 			if (target.name === "Paginator") source.payloads.add(ctor.getStart())
+			if (target.name !== "Client") continue
+			const registry = ctor.arguments?.[1]
+			if (!registry || !ts.isObjectLiteralExpression(registry)) continue
+			for (const prop of registry.properties) {
+				if (
+					!ts.isPropertyAssignment(prop) ||
+					!(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) ||
+					!["commands", "listeners"].includes(prop.name.text) ||
+					!ts.isArrayLiteralExpression(prop.initializer)
+				)
+					continue
+				for (const item of prop.initializer.elements) {
+					if (!ts.isNewExpression(item)) continue
+					const name = ts.isPropertyAccessExpression(item.expression)
+						? item.expression.name
+						: item.expression
+					if (ts.isIdentifier(name)) source.carbonRegistrations.add(name.getStart())
+				}
+			}
 		}
 		for (const call of calls) {
 			const sig = await checker.getResolvedSignature(call)

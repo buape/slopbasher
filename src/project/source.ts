@@ -40,6 +40,7 @@ export const readSource = (
 		payloads: new Set<number>(),
 		httpCalls: new Set<number>(),
 		computations: new Set<number>(),
+		carbonRegistrations: new Set<number>(),
 		carbonClasses: new Map<number, "command" | "component">(),
 		constructors: new Map<number, { name: string; identity: string }>()
 	}

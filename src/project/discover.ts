@@ -162,11 +162,21 @@ export const discover = (directory: string, config: Config = {}) => {
 			return level === "warn" || level === "error" || level === 1 || level === 2
 		}
 		const entries = new Set<string>()
-		const mark = (target: unknown) => {
+		const runtimeEntries = new Set<string>()
+		const mark = (target: unknown, into = entries) => {
 			if (typeof target === "object" && target !== null)
-				for (const item of Object.values(target)) mark(item)
+				for (const [key, item] of Object.entries(target))
+					if (into === entries || !/^types(?:@|$)/.test(key)) mark(item, into)
 			if (typeof target !== "string" || (!target.startsWith(".") && !target.includes(".")))
 				return
+			if (into === runtimeEntries) {
+				if (declarationFile.test(target)) return
+				const exact = join(dir, target)
+				if (all.has(exact)) {
+					if (codeFile.test(exact)) into.add(exact)
+					return
+				}
+			}
 			const stem = target
 				.replace(/^\.\//, "")
 				.replace(/\.(?:d\.)?[cm]?[jt]sx?$/, "")
@@ -176,8 +186,8 @@ export const discover = (directory: string, config: Config = {}) => {
 				for (const ext of [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs"]) {
 					if (pattern.includes("*")) {
 						const match = picomatch(pattern + ext)
-						for (const file of files) if (match(file)) entries.add(file)
-					} else if (all.has(pattern + ext)) entries.add(pattern + ext)
+						for (const file of files) if (match(file)) into.add(file)
+					} else if (all.has(pattern + ext)) into.add(pattern + ext)
 				}
 			}
 		}
@@ -191,6 +201,16 @@ export const discover = (directory: string, config: Config = {}) => {
 			pkg?.typings
 		])
 			mark(entry)
+		const exports = pkg?.exports
+		if (pkg && exports === undefined)
+			mark([pkg.main ?? "./index.js", pkg.module], runtimeEntries)
+		else if (
+			exports &&
+			typeof exports === "object" &&
+			Object.keys(exports).some((key) => key.startsWith("."))
+		)
+			mark(exports["."], runtimeEntries)
+		else mark(exports, runtimeEntries)
 		return {
 			dir,
 			path,
@@ -199,6 +219,7 @@ export const discover = (directory: string, config: Config = {}) => {
 			enable,
 			reasons,
 			entries,
+			runtimeEntries,
 			declarationsLinted: lintRule("func-style"),
 			callbacksLinted: lintRule("no-empty-function"),
 			uiAlias,

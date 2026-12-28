@@ -17,7 +17,7 @@ export const catalog = [
 		"project/referenced-optional-peers",
 		"strict",
 		"warn",
-		"Optional peers referenced by the project; review whether optional is accurate."
+		"Optional peers eagerly imported by the package root."
 	],
 	[
 		"project/unlisted-dependencies",
@@ -106,7 +106,7 @@ export const catalog = [
 		"imports/no-single-use-export",
 		"strict",
 		"warn",
-		"Internal export with exactly one verified reference. Include its location. Never count zero."
+		"Internal export with exactly one verified reference, excluding direct Carbon client registrations."
 	],
 	[
 		"imports/no-redundant-reexport",
