@@ -72,4 +72,5 @@ jobs:
           commit-message: "chore: update changelog and release"
           create-github-releases: true
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          # The changelog generator reads GITHUB_TOKEN; Changesets requires the same identity.
+          GITHUB_TOKEN: ${{ secrets.BUAPEBOT_SECRET || github.token }}
