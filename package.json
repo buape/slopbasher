@@ -1,6 +1,6 @@
 {
   "name": "slopbasher",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Static analysis for Buape projects with automatic workspace detection.",
   "repository": {
     "type": "git",
