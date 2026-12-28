@@ -18,7 +18,7 @@
     "check": "bun run build && node dist/index.js check",
     "changeset": "changeset add",
     "release:version": "changeset version && bun install --lockfile-only --ignore-scripts",
-    "release:publish": "changeset publish",
+    "release:stage": "changeset publish --stage --no-git-tag",
     "publish:snapshot": "changeset version --snapshot beta && changeset publish --tag beta --no-git-tag",
     "format:check": "oxfmt --check src scripts index.ts .changeset/generator.ts website/theme website/rspress.config.ts"
   },

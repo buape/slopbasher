@@ -14,12 +14,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
-  snapshot:
-    name: Publish beta
+  npm:
+    name: Publish beta or stage stable
     needs: ci
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      !contains(github.event.head_commit.message, 'chore: update changelog and release')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -32,31 +29,47 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Check for CLI changes and a pending release
-        id: snapshot
+      - name: Select npm release
+        id: plan
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] && git diff --quiet "$BEFORE" HEAD -- src index.ts package.json bun.lock schema.json scripts/schema.ts .changeset; then
-            exit 0
+          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
+            previous=$(git show "$BEFORE:package.json" | jq -er .version)
+            version=$(jq -er .version package.json)
+            if [[ "$previous" != "$version" ]]; then
+              [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              grep -Fxq "## $version" CHANGELOG.md
+              echo 'mode=stable' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if git diff --quiet "$BEFORE" HEAD -- src index.ts package.json bun.lock schema.json scripts/schema.ts .changeset; then
+              exit 0
+            fi
           fi
           bun x --no-install changeset status --output "$RUNNER_TEMP/changesets.json"
-          echo "publish=$(jq 'any(.releases[]; .name == "slopbasher" and .type != "none")' "$RUNNER_TEMP/changesets.json")" >> "$GITHUB_OUTPUT"
+          if jq -e 'any(.releases[]; .name == "slopbasher" and .type != "none")' "$RUNNER_TEMP/changesets.json"; then
+            echo 'mode=beta' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Stage stable release for npm approval
+        if: steps.plan.outputs.mode == 'stable'
+        run: |
+          bun run release:stage
+          echo 'Approve the stable release in the Staged Packages tab on npm. GitHub will check for publication hourly.' >> "$GITHUB_STEP_SUMMARY"
       - name: Publish timestamped snapshot to npm
-        if: steps.snapshot.outputs.publish == 'true'
+        if: steps.plan.outputs.mode == 'beta'
         run: bun run publish:snapshot
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
   release:
-    name: Pending Releases and stable publishing
+    name: Maintain Pending Releases PR
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -67,10 +80,10 @@ jobs:
         with:
           github-token: ${{ secrets.BUAPEBOT_SECRET || github.token }}
           version-script: bun run release:version
-          publish-script: bun run release:publish
           pr-title: Pending Releases
           commit-message: "chore: update changelog and release"
-          create-github-releases: true
+          create-github-releases: false
+          push-git-tags: false
         env:
           # The changelog generator reads GITHUB_TOKEN; Changesets requires the same identity.
           GITHUB_TOKEN: ${{ secrets.BUAPEBOT_SECRET || github.token }}

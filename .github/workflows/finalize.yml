@@ -1,0 +1,50 @@
+name: Finalize stable release
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+concurrency: finalize-stable
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create GitHub release only after npm approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ -f CHANGELOG.md ]] || exit 0
+          version=$(jq -er .version package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="slopbasher@$version"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+
+          # Approval may come after more pushes. Tag npm's commit, not today's main.
+          published=$(curl --fail --silent --show-error https://registry.npmjs.org/slopbasher/latest)
+          if [[ $(jq -er .version <<< "$published") != "$version" ]]; then
+            echo "Waiting for slopbasher@$version on npm's latest tag."
+            exit 0
+          fi
+          commit=$(jq -er .gitHead <<< "$published")
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$commit" HEAD
+          git show "$commit:package.json" | jq -e --arg v "$version" '.name == "slopbasher" and .version == $v'
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            [[ $(git rev-parse "refs/tags/$tag^{commit}") == "$commit" ]]
+          fi
+          git show "$commit:CHANGELOG.md" | awk -v heading="## $version" '
+            /^## / { selected = ($0 == heading); next }
+            selected { print }
+          ' > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$commit" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"

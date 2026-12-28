@@ -20,4 +20,8 @@ Run `bun install --frozen-lockfile` in this checkout. `bun run check` builds the
 
 Run `bun run changeset` for a CLI change. Select `slopbasher`, choose a bump and use the commit title as the summary. Commit the generated Markdown file with the change.
 
-On `main`, CLI changes with a pending changeset publish a timestamped build to `beta`. To publish another beta, run **Release** on `main`. Merge **Pending Releases** to publish the stable version to `latest` and create its GitHub release.
+On `main`, CLI changes with a pending changeset publish a timestamped build to `beta`. To publish another beta, run **Release** on `main`. For a stable release:
+
+1. Merge **Pending Releases** to stage the version on npm.
+2. Review the version and `latest` tag in npm’s **Staged Packages** tab. Approve with 2FA.
+3. GitHub checks npm hourly and creates the tag and release from the published commit. Run **Finalize stable release** on `main` to check immediately.
