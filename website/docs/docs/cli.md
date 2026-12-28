@@ -14,7 +14,7 @@ bun x slopbasher check src/bot scripts/seed.ts
 bun x slopbasher stats --workspace @app/dashboard
 ```
 
-The default command is `check`. Paths and `--workspace` filter the reported findings. A caller in another workspace can still count as a reference. For a workspace, use its package name or repository-relative directory.
+With no arguments, `slopbasher` runs `check` across the checkout. See [which rules are enabled by default](./detection.md). Paths and `--workspace` filter the reported findings. A caller in another workspace can still count as a reference. For a workspace, use its package name or repository-relative directory.
 
 | Command | When to use it |
 | --- | --- |
@@ -33,7 +33,7 @@ bun x slopbasher rules --why carbon
 bun x slopbasher explain carbon/require-allowed-mentions
 ```
 
-Use a pack name with `--why` and a full rule ID with `explain`.
+Use a pack name with `--why` and a full rule ID with `explain`. See [rules, packs and presets](./detection.md#rules-packs-and-presets) for how they fit together.
 
 | Command | Result |
 | --- | --- |

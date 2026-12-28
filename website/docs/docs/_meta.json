@@ -6,11 +6,6 @@
 	},
 	{
 		"type": "file",
-		"name": "cli",
-		"label": "CLI reference"
-	},
-	{
-		"type": "file",
 		"name": "detection",
 		"label": "Which rules run here?"
 	},
@@ -18,6 +13,11 @@
 		"type": "file",
 		"name": "configuration",
 		"label": "Configuration"
+	},
+	{
+		"type": "file",
+		"name": "cli",
+		"label": "CLI reference"
 	},
 	{
 		"type": "file",

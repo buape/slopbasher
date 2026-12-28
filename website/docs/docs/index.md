@@ -4,10 +4,10 @@ From the root of a project you trust, install Slopbasher and run a read-only che
 
 ```sh
 bun add -d slopbasher
-bun x slopbasher check
+bun x slopbasher
 ```
 
-Use Node.js 22.12 or newer. Slopbasher picks up the workspaces and tools in your checkout automatically. You can start with the defaults and [add a configuration file](./configuration.md) when you have a setting to change.
+Use Node.js 22.12 or newer. With no arguments, Slopbasher runs `check` across the checkout. It uses the default `buape` preset and detects which packs apply to each workspace. See [which rules run by default](./detection.md) before adding [configuration](./configuration.md).
 
 ## Follow a warning back to the code
 

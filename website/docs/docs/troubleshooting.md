@@ -14,15 +14,11 @@ Find the first `incomplete:` line in the text report. In JSON, check `error` or 
 
 ## A rule is missing
 
-Start with the pack, then the rule, then the file:
+Run `bun x slopbasher rules --all` and find the rule under the workspace that owns the file. If the level is `off`, check the preset, then use `rules --why <pack>` to see [why the pack is enabled or disabled](./detection.md). The first part of the rule ID, before `/`, names its pack. Some rules require an additional pack.
 
-```sh
-bun x slopbasher rules --why ui
-bun x slopbasher explain ui/prefer-shared-control
-bun x slopbasher check apps/dashboard/src/Form.tsx
-```
+If the workspace lists the rule as enabled, check file overrides and exclusions. Run `bun x slopbasher explain <rule-id>` for the conditions that trigger it, then `bun x slopbasher check <path>` for findings on that file.
 
-If the workspace lists `ui` as disabled, [check its activation criteria](./detection.md). If the pack is active, inspect file overrides and confirm the shared button accepts the props you supplied. You can [register its export](./configuration.md#register-a-shared-control) when it lives in a design package.
+For `ui/prefer-shared-control`, check both `ui` and `web`. Confirm the shared button accepts the props you supplied. You can [register its export](./configuration.md#register-a-shared-control) when it lives in a design package.
 
 ## An unused file runs in production
 
@@ -52,7 +48,7 @@ Check `fixable` on the finding in [JSON output](./diagnostics.md#save-a-report).
 
 ## A writing warning points to an example
 
-The writing pack reads quoted text, code samples and test names. If your project intentionally stores sample conversations, [scope a rule override](./configuration.md#tune-a-pack-or-a-rule) to that directory. Keep useful tests for privacy and permissions.
+The writing pack reads quoted text, code samples and test names. If your project intentionally stores sample conversations, [scope a rule override](./configuration.md#limit-a-change-to-certain-files) to that directory. Keep useful tests for privacy and permissions.
 
 ## Share a reproducible finding
 

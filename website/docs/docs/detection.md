@@ -1,30 +1,44 @@
 # Which rules run here?
 
-If a bot and a dashboard share a repository, you can check which workspaces use Carbon:
+Run `bun x slopbasher` from the repository root for a full check of the checkout, including its workspaces. With no configuration, Slopbasher uses the `buape` preset and turns on packs that match your project. A TypeScript bot and a React dashboard can run different rules in the same repository. Policy rules run only with [`--staged` or `--changed <ref>`](./ci.md).
+
+## Rules, packs and presets
+
+| Term | What it controls | Example |
+| --- | --- | --- |
+| Rule | One check that can report a finding. Set its level under `rules`. | `core/arrow-functions` flags ordinary functions that could be arrows. |
+| Pack | A group of related checks. Slopbasher detects packs from files and dependencies; set `packs` to override detection. The first part of a rule ID names its pack. | `core` applies where there is JavaScript or TypeScript. |
+| Base preset | How many general conventions to enforce. Choose one in `extends`. | The default `buape` includes `strict`, which includes `recommended`. |
+
+For example, `core/arrow-functions` belongs to the `core` pack and is part of the `buape` preset. Switch to `recommended` and the `core` pack stays active, but `core/arrow-functions` turns off by default. A Carbon rule such as `carbon/require-allowed-mentions` does not depend on that preset choice. It can run with any base preset when the Carbon pack applies.
+
+Some rules need a second pack. For example, [`architecture/module-boundaries`](/rules/architecture/module-boundaries) needs both `architecture` and `modules`. See [configuration](./configuration.md) to change a preset, pack or rule.
+
+## See what applies to your project
 
 ```sh
+bun x slopbasher rules
+bun x slopbasher rules --all
 bun x slopbasher rules --why carbon
 ```
 
-For example, a bot may import Carbon while a dashboard uses React:
+`rules` lists enabled rules and levels by workspace. Add `--all` to include disabled rules and packs. Use `--why` to see what activated a particular pack. In a repository with a bot that depends on Carbon and a dashboard that doesn't, the output might look like this:
 
 ```text
 @app/bot
-  carbon: enabled (auto) · direct @buape/carbon dependency, @buape/carbon imports
+  carbon: enabled (auto) · direct @buape/carbon dependency
 
 @app/dashboard
   carbon: disabled (auto) · no matching evidence
 ```
 
-The mode in parentheses comes from [configuration](./configuration.md). The text after it tells you what Slopbasher found. Run `bun x slopbasher rules --all --workspace @app/bot` to see individual levels.
+These commands show workspace settings. File overrides and file-specific checks can change the result. To see findings for one file, run `bun x slopbasher check` with its path.
 
-## Presets and packs
-
-A **preset** chooses a set of conventions. The default `buape` preset includes `recommended` and `strict`. A **pack** groups checks that apply to a particular kind of project or file. For example, a React app can use the React pack with any of those presets.
+## What Slopbasher detects
 
 | Pack | What activates it |
 | --- | --- |
-| `buape` | The default team conventions. |
+| `buape` | The `buape` base preset, selected by default. |
 | `project` | A package manifest. Run a full check from the root for cross-workspace references. |
 | `core`, `imports`, `architecture`, `config`, `comments` | JavaScript or TypeScript source. |
 | `typescript` | TypeScript files, including TSX. |
@@ -44,11 +58,9 @@ A **preset** chooses a set of conventions. The default `buape` preset includes `
 The closest workspace declared in the root manifest or workspace YAML owns the file. A pack can be active there while a particular rule still needs more evidence.
 
 - **Carbon:** a message check follows the type of the sender or payload. A method called `reply` could belong to a different library.
-- **Shared UI:** a suggested button must handle the props and children in the original JSX. [Map a shared control](./configuration.md#register-a-shared-control) if it lives outside the usual folders.
+- **Shared UI:** checks for shared controls, layouts, icons and design tokens also need `web`. The external spacing rule needs `tailwind`. A suggested button must handle the props and children in the original JSX. [Map a shared control](./configuration.md#register-a-shared-control) if it lives outside the usual folders.
 - **Design tokens:** import the stylesheet in the component or its application entry. A global `:root` color can match a literal. A component-local variable may be out of scope.
 - **Database results:** generate the client and install the workspace dependencies. Slopbasher needs the query’s result type to [compare a handwritten type](/rules/typescript/prefer-derived-type).
-
-A module-specific rule can need two packs. For example, [module boundaries](/rules/architecture/module-boundaries) belongs to `architecture` and uses the `modules` preset. Check both names with `rules --why`.
 
 ## Review writing across the repository
 

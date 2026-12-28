@@ -23,22 +23,23 @@ Run `bun x slopbasher check apps/api` to see the level on matching files. The `r
 
 ## Choose a starting point
 
+Use `extends` to change the base preset. Leave it out to keep `buape`.
+
 | Preset | Use it for |
 | --- | --- |
 | `recommended` | General checks such as broken imports and discarded failures. |
 | `strict` | Recommended checks plus closer review of exports, cycles and type assertions. |
-| `buape` | Both sets plus team conventions such as arrow functions and import aliases. This is the default. |
+| `buape` | Strict checks plus team conventions such as arrow functions and import aliases. This is the default. |
 
-Technology packs follow [automatic detection](./detection.md). To request one explicitly, include its name in `extends` or set its mode under `packs`.
+The preset does not replace [pack detection](./detection.md). For example, `extends: ["recommended"]` keeps a detected React pack active.
 
 ## Tune a pack or a rule
 
-This configuration starts with general checks, sets a limit of 18 callable exports per file and makes an exception for sample conversations:
+Use `packs` to change a whole group of checks and `rules` to change one check by ID. This example keeps the default preset, disables the docs pack, sets an export limit of 18 and turns off one AI-writing rule in sample conversations:
 
 ```json
 {
-  "extends": ["recommended"],
-  "packs": { "react": "auto" },
+  "packs": { "docs": "off" },
   "rules": {
     "architecture/max-exports": ["warn", { "max": 18 }]
   },
@@ -51,12 +52,20 @@ This configuration starts with general checks, sets a limit of 18 callable expor
 }
 ```
 
-- **Pack modes:** `auto` follows detection, `on` requests the pack and `off` disables it. Enabling a pack still requires the code or types the rule examines.
-- **Rule levels:** `off`, `warn` or `error`. An explicit level wins over pack settings. Only [max-exports](/rules/architecture/max-exports) accepts an options tuple. Its limit must be a positive integer.
-- **Overrides:** use repository-relative globs. Matching entries apply in order after root settings. The last value for a key wins. An override that selects a base preset replaces the inherited base selection.
-- **Ignore:** root `ignore` patterns exclude findings even for explicitly enabled rules. Prefer an override when only one rule needs an exception.
+- **Pack modes:** `auto` follows detection. `on` enables the pack without detection and opts its base-preset rules in. `off` disables the pack. A rule may still need other packs or particular code or types to report a finding.
+- **Rule levels:** `off`, `warn` or `error`. An explicit level takes precedence over preset and pack settings. Only [max-exports](/rules/architecture/max-exports) accepts an options tuple. Its limit must be a positive integer.
+
+Turning off `docs` leaves `ai-writing` alone, so Markdown can still get AI-writing findings. The file override affects only `ai-writing/no-chatbot-replies`.
+
+You can also list a pack in `extends`. Include a base preset too if you want to keep its general rules. Use `packs` to change pack settings without changing the base preset.
 
 For `project/*`, existing project analysis settings can supply a level or exclusion. An explicit rule level takes precedence over the inherited level. Check the report notes for separate suppressions.
+
+## Limit a change to certain files
+
+Use `overrides` with repository-relative globs, as in the sample conversation example. Matching overrides apply in order after the root settings. The last value for a key wins. If an override selects a base preset, it replaces the inherited base preset.
+
+Root `ignore` patterns exclude findings even for explicitly enabled rules. Use an override instead when only one rule needs an exception.
 
 ## Register a shared control
 
