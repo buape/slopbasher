@@ -4,6 +4,8 @@ import { parse, printParseErrorCode, type ParseError } from "jsonc-parser"
 import picomatch from "picomatch"
 import { z } from "zod"
 import { catalog, ruleIds, type RuleId } from "./rules/registry.ts"
+import { bundledOptions, isBundledRule, type BundledRule } from "./rules/bundled.ts"
+import { proseScopes } from "./project/prose.ts"
 
 export const packs = [
 	"core",
@@ -25,7 +27,11 @@ export const packs = [
 	"prisma",
 	"drizzle",
 	"saykit",
-	"policy"
+	"policy",
+	"eslint",
+	"oxc",
+	"unicorn",
+	"async-safety"
 ] as const
 export type Pack = (typeof packs)[number]
 const presets = ["recommended", "strict", ...packs] as const
@@ -33,11 +39,19 @@ const nonempty = z.string().min(1)
 const level = z.enum(["off", "notice", "warn", "error"])
 const modes = z.enum(["auto", "on", "off"])
 const maxSetting = z.tuple([level, z.strictObject({ max: z.number().int().positive() })])
+const bundledSetting = z.tuple([level], z.json()).refine((value) => value.length > 1, {
+	message: "Provide at least one rule option."
+})
 const rules = z.strictObject(
 	Object.fromEntries(
 		ruleIds.map((id) => [
 			id,
-			(id === "architecture/max-exports" ? z.union([level, maxSetting]) : level).optional()
+			(id === "architecture/max-exports"
+				? z.union([level, maxSetting])
+				: isBundledRule(id)
+					? z.union([level, bundledSetting])
+					: level
+			).optional()
 		])
 	)
 )
@@ -46,7 +60,46 @@ const settings = z.strictObject({
 	packs: z.partialRecord(z.enum(packs), modes).optional(),
 	rules: rules.optional()
 })
+const formatterOptions = z.strictObject({
+	arrowParens: z.enum(["always", "avoid"]).optional(),
+	bracketSameLine: z.boolean().optional(),
+	bracketSpacing: z.boolean().optional(),
+	embeddedLanguageFormatting: z.enum(["auto", "off"]).optional(),
+	endOfLine: z.enum(["lf", "crlf", "cr"]).optional(),
+	experimentalOperatorPosition: z.enum(["start", "end"]).optional(),
+	htmlWhitespaceSensitivity: z.enum(["css", "strict", "ignore"]).optional(),
+	insertFinalNewline: z.boolean().optional(),
+	jsxSingleQuote: z.boolean().optional(),
+	objectWrap: z.enum(["preserve", "collapse"]).optional(),
+	printWidth: z.int().positive().optional(),
+	proseWrap: z.enum(["always", "never", "preserve"]).optional(),
+	quoteProps: z.enum(["as-needed", "consistent", "preserve"]).optional(),
+	semi: z.boolean().optional(),
+	singleAttributePerLine: z.boolean().optional(),
+	singleQuote: z.boolean().optional(),
+	sortImports: z.boolean().optional(),
+	sortPackageJson: z.boolean().optional(),
+	tabWidth: z.int().positive().optional(),
+	trailingComma: z.enum(["all", "es5", "none"]).optional(),
+	useTabs: z.boolean().optional(),
+	vueIndentScriptAndStyle: z.boolean().optional()
+})
+
 export const configSchema = settings.extend({
+	format: formatterOptions
+		.extend({
+			ignore: z.array(nonempty).optional(),
+			overrides: z
+				.array(
+					z.strictObject({
+						files: z.array(nonempty).min(1),
+						excludeFiles: z.array(nonempty).optional(),
+						options: formatterOptions
+					})
+				)
+				.optional()
+		})
+		.optional(),
 	$schema: nonempty.optional(),
 	ignore: z.array(nonempty).optional(),
 	maxWarnings: z.number().int().nonnegative().optional(),
@@ -55,6 +108,16 @@ export const configSchema = settings.extend({
 	registries: z.array(nonempty).optional(),
 	configObjects: z.array(nonempty).optional(),
 	stockPhrases: z.array(nonempty).optional(),
+	terminology: z
+		.array(
+			z.strictObject({
+				term: nonempty,
+				replacement: nonempty,
+				scopes: z.array(z.enum(proseScopes)).min(1).optional(),
+				matchCase: z.boolean().optional()
+			})
+		)
+		.optional(),
 	protectedFiles: z.array(nonempty).optional()
 })
 export type Config = z.infer<typeof configSchema>
@@ -104,6 +167,7 @@ export const configuration = (config: Config) => {
 		const active = new Set(detected)
 		const selected = new Set<string>()
 		const explicit = new Map<RuleId, Level>()
+		const options = new Map(bundledOptions)
 		const modes = new Map<Pack, string>()
 		let maxExports = 12
 		for (const scope of scopes) {
@@ -128,7 +192,9 @@ export const configuration = (config: Config) => {
 					if (value === undefined) continue
 					if (Array.isArray(value)) {
 						explicit.set(id, value[0])
-						maxExports = value[1].max
+						if (isBundledRule(id)) options.set(id, value.slice(1))
+						else if (id === "architecture/max-exports")
+							maxExports = maxSetting.parse(value)[1].max
 					} else explicit.set(id, value)
 				}
 		}
@@ -154,6 +220,15 @@ export const configuration = (config: Config) => {
 				return selected.has(preset) || modes.get(category) === "on" ? level : "off"
 			return active.has(preset) ? level : "off"
 		}
-		return { active, detected, explicit, modes, severity, maxExports, ignored: ignored(file) }
+		return {
+			active,
+			detected,
+			explicit,
+			modes,
+			severity,
+			maxExports,
+			ignored: ignored(file),
+			bundledOptions: (id: BundledRule) => options.get(id) ?? []
+		}
 	}
 }

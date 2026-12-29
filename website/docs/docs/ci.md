@@ -36,7 +36,7 @@ bun x slopbasher check --changed origin/main
 
 Replace `origin/main` with your target branch. Slopbasher finds the merge base and compares its findings with the tracked working tree. This includes unstaged changes to tracked files. Stage a new file before checking a branch that imports it.
 
-A finding that moves down a few lines can still match the base. Replacing the flagged line can make it a new finding. Both scans use the installed dependencies, so run a full check with the intended lockfile when dependencies change.
+A finding that moves down a few lines can still match the base. Replacing the flagged line can make it a new finding. Both scans use the installed third-party dependencies, so run a full check with the intended lockfile when dependencies change. Workspace imports resolve within each snapshot. Use relative TypeScript config paths and imports that stay inside the repository. Git checks report incomplete analysis if those paths point outside the snapshot or if an enabled type-aware rule needs a declaration that only exists in a local build. Use snapshot-visible declarations or source entry points for Git checks; use a full checkout check to lint against local build output.
 
 ## Annotate a GitHub pull request
 
@@ -63,7 +63,7 @@ The base configuration governs both scans. Imagine a pull request that fixes a w
 | --- | --- |
 | [Weakened rules](/rules/policy/no-weakened-rules) | Rule levels, limits, required commands and warning budgets. |
 | [Expanded ignores](/rules/policy/no-expanded-ignores) | Files that lose coverage through globs, overrides or project settings. |
-| [New suppressions](/rules/policy/no-new-suppressions) | Added directives, generated markers and new baseline entries. |
+| [New suppressions](/rules/policy/no-new-suppressions) | Added directives, changed suppression targets, generated markers and new baseline entries. |
 | [Protected checks](/rules/policy/protect-checks) | Workflow, hook, required script and analyzer changes to flag for owner review. |
 
 Protected-check findings are notices by default. For example, an action version bump is visible in CI without failing it, even with `--max-warnings 0`. Require code owner approval to enforce review. Findings about weakened rules, expanded ignores and new suppressions still fail by default.

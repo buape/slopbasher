@@ -10,6 +10,12 @@ const meta = (dir: string, items: unknown[]) =>
 	writeFileSync(join(dir, "_meta.json"), JSON.stringify(items, null, 2) + "\n")
 const sections = new Map([
 	["project", "Files, dependencies and exports"],
+	["eslint", "JavaScript correctness"],
+	["oxc", "JavaScript and TypeScript expressions"],
+	["unicorn", "JavaScript built-ins"],
+	["eslint", "JavaScript correctness"],
+	["oxc", "JavaScript and TypeScript expressions"],
+	["unicorn", "JavaScript built-ins"],
 	["core", "Functions and error handling"],
 	["imports", "Imports and module paths"],
 	["typescript", "TypeScript types"],
@@ -141,10 +147,10 @@ for (const [pack, rows] of groups) {
 				.filter(Boolean)
 				.join(" · "),
 			why,
-			`\`\`\`${language}\n${example}\n\`\`\``,
+			...(example ? [`\`\`\`${language}\n${example}\n\`\`\``] : []),
 			action,
-			`\`\`\`${after}\n${alternative}\n\`\`\``,
-			limitations,
+			...(alternative ? [`\`\`\`${after}\n${alternative}\n\`\`\``] : []),
+			...(limitations ? [limitations] : []),
 			":::details Rule settings",
 			id === "architecture/max-exports"
 				? "Set the example limit in [slopbasher.json](/docs/configuration):"

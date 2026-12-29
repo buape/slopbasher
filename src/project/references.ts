@@ -7,7 +7,8 @@ import type { GraphAnalysis } from "./graph.ts"
 import { contracts } from "./contracts.ts"
 import type { Project } from "./discover.ts"
 import { checkAnnotations } from "./annotations.ts"
-import type { Emit } from "../check.ts"
+import type { Emit, Options } from "../check.ts"
+import { missingSnapshotDeclarations } from "./snapshot-paths.ts"
 
 export type Binding = Location & {
 	name: string
@@ -36,7 +37,7 @@ export const collectReferences = async (
 	emit?: Emit,
 	resolveImport?: (file: string, spec: string) => string | undefined,
 	project?: Project,
-	localOnly = false
+	{ localOnly = false, gitSnapshot }: Pick<Options, "localOnly" | "gitSnapshot"> = {}
 ) => {
 	const cwd = realpathSync(directory)
 	const api = new API({ cwd })
@@ -117,13 +118,28 @@ export const collectReferences = async (
 							...parsed?.options,
 							allowJs: true,
 							noEmit: true,
-							skipLibCheck: true
+							...(gitSnapshot ? { noCheck: false } : {}),
+							// Inspect declarations for missing inputs during Git comparisons.
+							skipLibCheck: !gitSnapshot
 						}
 					}
 				]
 			})
 			try {
 				const { program, checker } = snapshot.getProjects()[0]!
+				if (gitSnapshot) {
+					const missing =
+						(await program.getProgramDiagnostics()).find(({ code }) =>
+							missingSnapshotDeclarations.has(code)
+						) ??
+						(await program.getSemanticDiagnostics()).find(({ code }) =>
+							missingSnapshotDeclarations.has(code)
+						)
+					if (missing)
+						throw new Error(
+							`${missing.fileName ? `${relative(cwd, missing.fileName)}: ` : ""}${missing.text} Typed Git checks need snapshot-visible declarations.`
+						)
+				}
 				const aliasCache = new Map<number, Promise<TsSymbol>>()
 				const original = (symbol: TsSymbol) => {
 					if (!(symbol.flags & SymbolFlags.Alias)) return symbol

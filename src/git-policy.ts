@@ -5,80 +5,16 @@ import picomatch from "picomatch"
 import { configuration, readJson, type Config, type Pack } from "./config.ts"
 import { discover, listFiles } from "./project/discover.ts"
 import { graphPolicy, projectPolicy } from "./project/graph.ts"
-import { codeFile } from "./project/source.ts"
+import { codeFile, readSource } from "./project/source.ts"
+import { markdownCodeLines } from "./project/prose.ts"
 import { examples } from "./rules/examples.ts"
+import { isBundledRule } from "./rules/bundled.ts"
+import { suppressionTargets } from "./rules/suppressions.ts"
 import { ruleIds, type RuleId } from "./rules/registry.ts"
 import type { Finding } from "./report.ts"
 
 const severity = { off: 0, notice: 1, warn: 2, error: 3 }
-const limits = new Map<string, number>([
-	["max-lines", 300],
-	["max-lines-per-function", 50],
-	["max-depth", 4],
-	["max-nested-callbacks", 10],
-	["max-params", 3],
-	["max-statements", 10],
-	["max-classes-per-file", 1],
-	["complexity", 20]
-])
-const oxPolicy = (config: {
-	rules?: Record<string, unknown>
-	overrides?: {
-		files: string | string[]
-		excludeFiles?: string | string[]
-		rules?: Record<string, unknown>
-	}[]
-}) => {
-	const layers = [
-		{ rules: config.rules, match: () => true },
-		...(config.overrides ?? []).map((scope) => {
-			const matches = (patterns: string | string[]) => {
-				const globs = [patterns].flat().map((p) => p.replace(/^\.\//, ""))
-				return picomatch(
-					globs.map((p) => (p.includes("/") ? p : "**/" + p)),
-					{ dot: true }
-				)
-			}
-			const include = matches(scope.files),
-				exclude = scope.excludeFiles ? matches(scope.excludeFiles) : undefined
-			return {
-				rules: scope.rules,
-				match: (file: string) => include(file) && !exclude?.(file)
-			}
-		})
-	].map(({ match, rules }) => ({
-		match,
-		rules: Object.entries(rules ?? {}).map(([id, value]) => {
-			const rule = id.replace(/^eslint\//, "")
-			const [level, options] = Array.isArray(value) ? value : [value]
-			const rank =
-				level === "error" || level === "deny" || level === 2
-					? 2
-					: level === "warn" || level === 1
-						? 1
-						: 0
-			const limit = limits.get(rule)
-			const max =
-				limit === undefined
-					? undefined
-					: typeof options === "number"
-						? options
-						: (options?.max ?? limit)
-			const skips = [
-				"skipBlankLines",
-				"skipComments",
-				"ignoreExpressions",
-				"ignoreTopLevelFunctions"
-			].filter((k) => options?.[k] === true)
-			return [rule, { rank, max, skips }] as const
-		})
-	}))
-	return (path: string) =>
-		new Map(layers.flatMap((layer) => (layer.match(path) ? layer.rules : [])))
-}
 
-// Count logical entries, not lines. Project baselines key the suppression by
-// file, issue category and symbol; the metadata inside that leaf is not an ID.
 const baselineEntries = (data: unknown) => {
 	const entries = new Map<string, number>()
 	const canonical = (value: unknown): unknown =>
@@ -256,7 +192,12 @@ export const comparePolicy = async (
 	const result = new Map<string, Finding>()
 	// Index and merge-base snapshots have no .git directory. The invocation supplies this signal.
 	const policyPacks = new Set<Pack>(["policy"])
-	const report = (rule: RuleId, file: string, message: string, line?: number) => {
+	const report = (
+		rule: Extract<RuleId, `policy/${string}`>,
+		file: string,
+		message: string,
+		line?: number
+	) => {
 		const level = oldSettings(file, policyPacks).severity(rule)
 		if (level === "off") return
 		result.set(`${rule}:${file}:${message}:${line}`, {
@@ -396,6 +337,18 @@ export const comparePolicy = async (
 					if (seen.has(rule)) continue
 					const a = effective(old, rule, previous),
 						b = effective(next, rule, proposed)
+					if (
+						a !== "off" &&
+						b !== "off" &&
+						isBundledRule(rule) &&
+						JSON.stringify(old.bundledOptions(rule)) !==
+							JSON.stringify(next.bundledOptions(rule))
+					)
+						report(
+							"policy/protect-checks",
+							configPath,
+							`${rule}: options changed (e.g. ${path}).`
+						)
 					if (severity[b] < severity[a]) {
 						report(
 							"policy/no-weakened-rules",
@@ -417,6 +370,9 @@ export const comparePolicy = async (
 			"lefthook.{yml,yaml,json}",
 			"**/.oxlintrc*",
 			"**/oxlint.config.*",
+			"**/eslint.config.*",
+			"**/.eslintrc*",
+			"src/lint.ts",
 			"scripts/rules.*",
 			"src/rules/**",
 			"slopbasher.json{,c}",
@@ -440,44 +396,9 @@ export const comparePolicy = async (
 				file,
 				"Protected enforcement file changed. Request maintainer review."
 			)
-		if (/(?:^|\/)(?:tsconfig(?:\.[^/]+)?|\.oxlintrc)\.jsonc?$/.test(file)) {
+		if (/(?:^|\/)tsconfig(?:\.[^/]+)?\.jsonc?$/.test(file)) {
 			const prior = previous ? readJson(a) : {},
 				candidate = present ? readJson(b) : {}
-			if (/\.oxlintrc\.jsonc?$/.test(file)) {
-				const oldRules = oxPolicy(prior),
-					newRules = oxPolicy(candidate)
-				const reported = new Set<string>()
-				const ignored = picomatch(prior.ignorePatterns ?? [], { dot: true })
-				const targets = files.filter((f) => {
-					const local = relative(dirname(file), f)
-					return codeFile.test(f) && !local.startsWith("../") && !ignored(local)
-				})
-				if (!files.some((f) => codeFile.test(f))) targets.push(file)
-				for (const target of targets) {
-					const path = relative(dirname(file), target)
-					const old = oldRules(path),
-						next = newRules(path)
-					for (const [rule, setting] of old) {
-						if (!setting.rank) continue
-						const proposed = next.get(rule)
-						const because =
-							!proposed || proposed.rank < setting.rank
-								? "severity lowered or disabled"
-								: setting.max !== undefined && proposed.max > setting.max
-									? `maximum raised from ${setting.max} to ${proposed.max}`
-									: proposed.skips.some((key) => !setting.skips.includes(key))
-										? "more input excluded from the limit"
-										: undefined
-						if (!because || reported.has(rule + because)) continue
-						reported.add(rule + because)
-						report(
-							"policy/no-weakened-rules",
-							file,
-							`Oxlint ${rule}: ${because} (e.g. ${target}).`
-						)
-					}
-				}
-			}
 			for (const key of ["exclude", "ignorePatterns"])
 				if (Array.isArray(candidate[key]))
 					for (const value of candidate[key])
@@ -573,16 +494,52 @@ export const comparePolicy = async (
 				)
 			continue
 		}
-		const currentLines = readFileSync(b, "utf8").split(/\r?\n/)
+		const contents = readFileSync(b, "utf8")
+		const currentLines = contents.split(/\r?\n/)
+		const exampleLines = /\.(?:mdx?|markdown)$/i.test(file)
+			? markdownCodeLines(file, contents)
+			: undefined
+		const ranges = previous ? changedRanges(a, b) : []
 		const added = new Set<number>()
-		if (previous) {
-			for (const [, , start, size] of changedRanges(a, b))
-				for (let i = start; i < start + size; i++) added.add(i)
+		for (const [, , start, size] of ranges)
+			for (let line = start; line < start + size; line++) added.add(line)
+		const suppressionLines = new Set<number>()
+		if (codeFile.test(file) && contents.includes("slopbasher-disable")) {
+			const source = readSource(current, file, contents)
+			for (const { start, end, target } of suppressionTargets(
+				source.parsed.comments,
+				source.at
+			)) {
+				let changed = false
+				for (let line = start; line <= end; line++) {
+					suppressionLines.add(line)
+					if (added.has(line)) changed = true
+				}
+				if (!previous || target === end || !currentLines[target - 1]?.trim() || changed)
+					continue
+				if (
+					added.has(target) ||
+					ranges.some(
+						([, removed, boundary, size]) => removed && !size && boundary === end
+					)
+				)
+					report(
+						"policy/no-new-suppressions",
+						file,
+						"Existing suppression covers a changed target line.",
+						start
+					)
+			}
 		}
 		for (const [index, line] of currentLines.entries()) {
 			const text = line.trim()
-			if (!text || (previous && !added.has(index + 1))) continue
-			if (directives.test(line) || generatedMarker.test(line))
+			if (!text || exampleLines?.has(index + 1) || (previous && !added.has(index + 1)))
+				continue
+			if (
+				suppressionLines.has(index + 1) ||
+				directives.test(line) ||
+				generatedMarker.test(line)
+			)
 				report(
 					"policy/no-new-suppressions",
 					file,

@@ -1,3 +1,5 @@
+import { bundledDefaults, bundledTitle, optionalTypedRules } from "./bundled.ts"
+
 export const catalog = [
 	["project/unused-files", "recommended", "warn", "Files unreachable from known entry points."],
 	[
@@ -349,6 +351,12 @@ export const catalog = [
 		"Configured stock introductions, closings or placeholder prose. Show the exact phrase; never claim to detect authorship."
 	],
 	[
+		"docs/prefer-terminology",
+		"docs",
+		"warn",
+		"Use configured terminology in reader-facing prose."
+	],
+	[
 		"ai-writing/no-absence-narration",
 		"ai-writing",
 		"warn",
@@ -431,7 +439,17 @@ export const catalog = [
 		"policy",
 		"notice",
 		"Flags changes to workflows, hooks, check scripts, analyzers or rules for owner review."
-	]
+	],
+	...bundledDefaults.map(
+		([id, level]) =>
+			[
+				id,
+				id === "typescript/no-non-null-assertion" ? "strict" : "recommended",
+				level,
+				bundledTitle(id)
+			] as const
+	),
+	...optionalTypedRules.map((id) => [id, "async-safety", "warn", bundledTitle(id)] as const)
 ] as const
 
 export type RuleId = (typeof catalog)[number][0]

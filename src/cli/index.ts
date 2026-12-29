@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { existsSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import { createInterface } from "node:readline/promises"
 import { version } from "../../package.json" with { type: "json" }
 import { check, selectedWorkspaces } from "../check.ts"
 import { loadConfig, packs } from "../config.ts"
-import { compareGit } from "../git.ts"
+import { compareGit, formatIndex } from "../git.ts"
+import { formatBuffer, formatFiles } from "../format.ts"
 import { discover } from "../project/discover.ts"
 import { graphLevels } from "../project/graph.ts"
 import type { Report } from "../report.ts"
@@ -17,6 +18,8 @@ const help = `slopbasher ${version}
 Usage: slopbasher [check] [paths...] [options]
        slopbasher stats [paths...]
        slopbasher fix [paths...] [--dry-run]
+       slopbasher format [paths...] [--check [--staged]]
+       slopbasher format --stdin-filepath <file>
        slopbasher watch [paths...]
        slopbasher rules [--all | --why <pack>]
        slopbasher explain <rule>
@@ -34,8 +37,9 @@ Usage: slopbasher [check] [paths...] [options]
   -v, --version          Print the version`
 
 const main = async () => {
+	const args = process.argv.slice(2)
 	const { values, positionals } = parseArgs({
-		args: process.argv.slice(2),
+		args,
 		allowPositionals: true,
 		options: {
 			help: { type: "boolean", short: "h" },
@@ -43,6 +47,8 @@ const main = async () => {
 			"no-color": { type: "boolean" },
 			workspace: { type: "string" },
 			staged: { type: "boolean" },
+			check: { type: "boolean" },
+			"stdin-filepath": { type: "string" },
 			"dry-run": { type: "boolean" },
 			changed: { type: "string" },
 			config: { type: "string" },
@@ -72,9 +78,45 @@ const main = async () => {
 	}
 	const command =
 		positionals[0] &&
-		["check", "stats", "rules", "explain", "init", "fix", "watch"].includes(positionals[0])
+		["check", "stats", "rules", "explain", "init", "fix", "watch", "format"].includes(
+			positionals[0]
+		)
 			? positionals.shift()!
 			: "check"
+	if (command === "format") {
+		const file = values["stdin-filepath"]
+		if (
+			values.changed !== undefined ||
+			values.output ||
+			values.format !== "text" ||
+			values.workspace ||
+			values["dry-run"] ||
+			values["max-warnings"] !== undefined ||
+			values.all ||
+			values.why ||
+			values.yes ||
+			(file !== undefined &&
+				(!file || positionals.length || values.check || values.staged)) ||
+			(values.staged && (!values.check || positionals.length))
+		)
+			throw new Error(
+				"Use format [paths...] [--check [--staged]] or format --stdin-filepath <file>."
+			)
+		const root = process.cwd()
+		if (file !== undefined) {
+			process.stdout.write(
+				formatBuffer(root, loadConfig(root, values.config), file, readFileSync(0))
+			)
+			return 0
+		}
+		const report = values.staged
+			? formatIndex(values.config)
+			: formatFiles(root, loadConfig(root, values.config), positionals, !!values.check)
+		process.stdout.write(report.output)
+		return report.status
+	}
+	if (values.check || values["stdin-filepath"] !== undefined)
+		throw new Error("--check and --stdin-filepath require format")
 	const format = values.format
 	if (!["text", "json", "github", "sarif"].includes(format))
 		throw new Error(`Unknown format: ${format}`)
@@ -149,9 +191,10 @@ const main = async () => {
 						bold(title),
 						`${cyan(id)}  ${dim(preset)} · ${colors[severity](severity)}${fixable ? green(" · fix --dry-run") : ""}`,
 						why.replaceAll("`", ""),
-						`${bold("Example")}\n${example}`,
-						`${green(action)}\n\n${alternative}`,
-						limitations.replaceAll("`", ""),
+						...(example ? [`${bold("Example")}\n${example}`] : []),
+						green(action.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1: $2")),
+						...(alternative ? [alternative] : []),
+						...(limitations ? [limitations.replaceAll("`", "")] : []),
 						`${bold("Example config:")} ${JSON.stringify(configuration)}`
 					].join("\n\n")
 		)
@@ -200,7 +243,7 @@ const main = async () => {
 					evidence: [...(ws.reasons.get(name) ?? [])]
 				}))
 			const rules = guidance
-				.map(({ id, preset, fixable }) => {
+				.map(({ id, preset, fixable, source }) => {
 					const level = settings.severity(id)
 					const inherited =
 						level !== "off" && !settings.explicit.has(id) ? levels?.get(id) : undefined
@@ -208,7 +251,7 @@ const main = async () => {
 						id,
 						preset,
 						severity: inherited ?? level,
-						source: id.startsWith("project/") ? "project" : "slopbasher",
+						source,
 						fixable,
 						origin: settings.explicit.has(id)
 							? "config"

@@ -9,7 +9,7 @@ import { parse as yaml } from "yaml"
 import { configuration, readJson, type Config, type Pack } from "../config.ts"
 import { codeFile, declarationFile, readSource, type Source } from "./source.ts"
 
-const excluded = new Set([
+export const excludedDirectories = new Set([
 	".git",
 	".pi",
 	"node_modules",
@@ -30,7 +30,9 @@ const generated =
 const uiPath = /(?:^|\/)components\/ui\//
 const capital = /^[A-Z]/
 
-export const listFiles = (root: string) => {
+const anywayExcluded = new Set([".git", ".pi", "node_modules"])
+
+export const listFiles = (root: string, compilerInputs = false) => {
 	const files: string[] = []
 	const walk = (
 		dir: string,
@@ -38,11 +40,16 @@ export const listFiles = (root: string) => {
 	) => {
 		const location = join(root, dir)
 		const dot = join(location, ".gitignore")
-		const filters = existsSync(dot)
-			? [...parents, { dir, filter: ignore().add(readFileSync(dot, "utf8")) }]
-			: parents
+		const filters =
+			!compilerInputs && existsSync(dot)
+				? [...parents, { dir, filter: ignore().add(readFileSync(dot, "utf8")) }]
+				: parents
 		for (const entry of readdirSync(location, { withFileTypes: true })) {
-			if (entry.isSymbolicLink() || (entry.isDirectory() && excluded.has(entry.name)))
+			if (
+				entry.isSymbolicLink() ||
+				(entry.isDirectory() &&
+					(compilerInputs ? anywayExcluded : excludedDirectories).has(entry.name))
+			)
 				continue
 			const file = join(dir, entry.name)
 			let skip = false
@@ -55,7 +62,11 @@ export const listFiles = (root: string) => {
 			}
 			if (skip) continue
 			if (entry.isDirectory()) walk(file, filters)
-			else if (entry.isFile()) files.push(file)
+			else if (
+				entry.isFile() &&
+				(!compilerInputs || codeFile.test(file) || /\.jsonc?$/i.test(file))
+			)
+				files.push(file)
 		}
 	}
 	walk("", [])
@@ -135,7 +146,6 @@ export const discover = (directory: string, config: Config = {}) => {
 			(has("lefthook.yml") ||
 				has("lefthook.yaml") ||
 				has("lefthook.json") ||
-				has(".oxlintrc.json") ||
 				has("scripts/rules.ts") ||
 				has("slopbasher.json") ||
 				has("slopbasher.jsonc") ||
@@ -152,15 +162,6 @@ export const discover = (directory: string, config: Config = {}) => {
 					(abs) => relative(root, abs) + "/"
 				)
 			: []
-		const lintPath = [join(dir, ".oxlintrc.json"), ".oxlintrc.json"].find((path) =>
-			all.has(path)
-		)
-		const lint = lintPath ? readJson(join(root, lintPath))?.rules : undefined
-		const lintRule = (name: string) => {
-			const value = lint?.[name] ?? lint?.["eslint/" + name]
-			const level = Array.isArray(value) ? value[0] : value
-			return level === "warn" || level === "error" || level === 1 || level === 2
-		}
 		const entries = new Set<string>()
 		const runtimeEntries = new Set<string>()
 		const mark = (target: unknown, into = entries) => {
@@ -220,8 +221,6 @@ export const discover = (directory: string, config: Config = {}) => {
 			reasons,
 			entries,
 			runtimeEntries,
-			declarationsLinted: lintRule("func-style"),
-			callbacksLinted: lintRule("no-empty-function"),
 			uiAlias,
 			uiDirs,
 			scripts: Object.values(pkg?.scripts ?? {}).filter(
@@ -481,7 +480,16 @@ export const discover = (directory: string, config: Config = {}) => {
 	for (const ws of workspaces) {
 		if (ws.sources.some((s) => s.text.includes("@remarks"))) ws.enable("docs", "JSDoc remarks")
 		if (ws.sources.length)
-			for (const pack of ["core", "comments", "imports", "architecture", "config"] as const)
+			for (const pack of [
+				"core",
+				"comments",
+				"imports",
+				"architecture",
+				"config",
+				"eslint",
+				"oxc",
+				"unicorn"
+			] as const)
 				ws.enable(pack, "JavaScript or TypeScript source")
 		if (
 			ws.reasons.has("react") &&

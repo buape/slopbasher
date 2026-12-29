@@ -26,6 +26,17 @@ With no arguments, `slopbasher` runs `check` across the checkout. See [which rul
 
 Watch polls files and configuration about twice a second between scans. With `--format json`, each run prints a separate JSON document. Use `--output` outside the checkout to keep the latest report.
 
+## Format files
+
+```sh
+bun x slopbasher format src
+bun x slopbasher format --check
+bun x slopbasher format --check --staged
+bun x slopbasher format --stdin-filepath src/index.ts < src/index.ts
+```
+
+`format` writes to the working tree. `--check` reports differences without writing; add `--staged` in pre-commit hooks to check the index without touching unstaged edits. `--stdin-filepath` accepts buffer text on stdin and prints the result. Use `format` in [Slopbasher configuration](./configuration.md#formatting) to set style and file exceptions.
+
 ## Inspect a rule
 
 ```sh
@@ -59,7 +70,7 @@ Use one [Git scope](./ci.md) with `check` or `stats`. Leave out positional paths
 
 | Option | Effect |
 | --- | --- |
-| `--config <path>` | Read a specific JSON or JSONC file for analysis or rule discovery. |
+| `--config <path>` | Read a specific JSON or JSONC file for analysis or formatting. |
 | `--format <format>` | Choose `text`, `json`, `sarif` or `github`. Use text or JSON for `rules` and `explain`. |
 | `--output <path>` | Write the report to a file, replacing its contents. |
 | `--max-warnings <n>` | Fail above this many warnings. Set 0 to require a clean run. |

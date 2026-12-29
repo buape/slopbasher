@@ -6,8 +6,8 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
-	symlinkSync,
 	writeFileSync
 } from "node:fs"
 import { tmpdir } from "node:os"
@@ -19,6 +19,8 @@ import { comparePolicy } from "./git-policy.ts"
 import { graphPolicy } from "./project/graph.ts"
 import { codeFile, readSource } from "./project/source.ts"
 import { summarize, type Finding } from "./report.ts"
+import { formatFiles } from "./format.ts"
+import { snapshotDependencies } from "./project/snapshot-dependencies.ts"
 
 const git = (args: string[], input?: string) =>
 	execFileSync("git", ["--no-optional-locks", ...args], {
@@ -58,12 +60,32 @@ const tracked = (ref?: string) => {
 	}
 	return records
 }
-const materialize = (dir: string, records: Map<string, string>, working = false) => {
+const materialize = (
+	dir: string,
+	records: Map<string, string>,
+	working = false,
+	linkModules = true
+) => {
 	mkdirSync(dir)
 	const files = [...records.keys()]
 	if (working) {
+		const directories = new Map([[".", true]])
+		const checkDirectory = (directory: string): boolean => {
+			const known = directories.get(directory)
+			if (known !== undefined) return known
+			const stat = checkDirectory(dirname(directory))
+				? lstatSync(directory, { throwIfNoEntry: false })
+				: undefined
+			if (stat?.isSymbolicLink())
+				throw new Error(`Cannot verify symlinked working directory: ${directory}`)
+			const exists = stat?.isDirectory() ?? false
+			directories.set(directory, exists)
+			return exists
+		}
 		for (const file of files) {
-			const stat = lstatSync(file, { throwIfNoEntry: false })
+			const stat = checkDirectory(dirname(file))
+				? lstatSync(file, { throwIfNoEntry: false })
+				: undefined
 			if (stat?.isSymbolicLink())
 				throw new Error(`Cannot verify symlinked working file: ${file}`)
 			if (!stat?.isFile()) {
@@ -93,12 +115,7 @@ const materialize = (dir: string, records: Map<string, string>, working = false)
 			}
 		}
 	}
-	for (const file of files)
-		if (file === "package.json" || file.endsWith("/package.json")) {
-			const modules = join(dirname(file), "node_modules")
-			if (existsSync(modules) && existsSync(join(dir, file)))
-				symlinkSync(resolve(modules), join(dir, modules), "dir")
-		}
+	if (linkModules) snapshotDependencies(realpathSync(process.cwd()), dir, records.keys())
 }
 // Zero-context ranges preserve identity across line shifts, but never credit a replaced line.
 const changedRanges = (before: string, after: string) => {
@@ -126,6 +143,28 @@ const changedRanges = (before: string, after: string) => {
 	return [...result.stdout.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map(
 		([, old, n, now, m]) => [Number(old), Number(n ?? 1), Number(now), Number(m ?? 1)] as const
 	)
+}
+
+export const formatIndex = (path?: string) => {
+	if (git(["rev-parse", "--show-prefix"]).toString().trim())
+		throw new Error("Run staged format checks from the repository root.")
+	const configPath = path && relative(process.cwd(), resolve(path))
+	const records = tracked()
+	if (path && (!configPath || !records.has(configPath)))
+		throw new Error("Staged formatting requires a tracked configuration file.")
+	const changed = git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--"])
+		.toString()
+		.split("\0")
+		.filter((file) => records.has(file))
+	if (!changed.length) return { status: 0, output: "No staged files to format.\n" }
+	const dir = mkdtempSync(join(tmpdir(), "slopbasher-format-index-"))
+	try {
+		const root = join(dir, "index")
+		materialize(root, records, false, false)
+		return formatFiles(root, loadConfig(root, configPath || undefined), changed, true)
+	} finally {
+		rmSync(dir, { recursive: true, force: true })
+	}
 }
 
 export const compareGit = async (
@@ -198,10 +237,7 @@ export const compareGit = async (
 		for (const file of changes) {
 			const a = join(base, file),
 				b = join(current, file)
-			if (
-				graphPolicy.file.test(file) ||
-				/(?:^|\/)(?:\.gitignore|\.oxlintrc\.jsonc?)$/.test(file)
-			) {
+			if (graphPolicy.file.test(file) || /(?:^|\/)\.gitignore$/.test(file)) {
 				if (old.has(file)) {
 					mkdirSync(dirname(b), { recursive: true })
 					copyFileSync(a, b)
@@ -219,10 +255,21 @@ export const compareGit = async (
 				}
 			}
 		}
-		const previous = staged ? undefined : await check(base, trusted, options)
+		const previous = staged
+			? undefined
+			: await check(base, trusted, {
+					...options,
+					snapshotFiles: [...old.keys()],
+					gitSnapshot: true
+				})
 		if (previous?.coverage.failures.length)
 			throw new Error(`Base analysis incomplete: ${previous.coverage.failures.join("; ")}`)
-		const report = await check(current, trusted, { ...options, localOnly: staged })
+		const report = await check(current, trusted, {
+			...options,
+			localOnly: staged,
+			snapshotFiles: [...next.keys()],
+			gitSnapshot: true
+		})
 		const counts = new Map<string, number>()
 		const renamed = new Map<string, string>()
 		const names = staged

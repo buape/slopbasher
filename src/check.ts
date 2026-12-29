@@ -21,6 +21,10 @@ import type { Location } from "./project/source.ts"
 import { summarize, type Finding, type Report } from "./report.ts"
 import { examples } from "./rules/examples.ts"
 import { catalog, type RuleId } from "./rules/registry.ts"
+import { bundledDocs, isBundledRule } from "./rules/bundled.ts"
+import { inlineSuppressions } from "./rules/suppressions.ts"
+import { bundledLint } from "./lint.ts"
+import { validateSnapshotPaths } from "./project/snapshot-paths.ts"
 
 export type Emit = (
 	id: RuleId,
@@ -39,6 +43,8 @@ export type Options = {
 	workspace?: string
 	maxWarnings?: number
 	localOnly?: boolean
+	snapshotFiles?: string[]
+	gitSnapshot?: boolean
 	originals?: Map<string, string>
 }
 export const selectedWorkspaces = (project: Project, name?: string) => {
@@ -62,6 +68,8 @@ export const check = async (
 	options: Options = {}
 ): Promise<Report> => {
 	const start = performance.now()
+	if (options.gitSnapshot && options.snapshotFiles)
+		validateSnapshotPaths(root, options.snapshotFiles)
 	const project = discover(root, config)
 	const { sources, docs, scope, owner } = project
 	const selected = selectedWorkspaces(project, options.workspace)
@@ -99,12 +107,6 @@ export const check = async (
 					`${ws.name}: generated Prisma client declarations missing. Generate the project's client before relying on inferred database types.`
 				)
 		}
-		if (ws.declarationsLinted)
-			notes.add(
-				`${ws.name}: function declarations are checked by Oxlint func-style; checking expressions only.`
-			)
-		if (ws.callbacksLinted)
-			notes.add(`${ws.name}: empty callbacks are checked by Oxlint no-empty-function.`)
 		if (
 			!ws.controls.size &&
 			profiles.some(
@@ -132,8 +134,11 @@ export const check = async (
 	const proseMatches = new Set<string>()
 	const duplicateExports = new Set<string>()
 	const derivedTypes = new Set<string>()
+	const suppressions = new Map(
+		sources.map(({ file, parsed, at }) => [file, inlineSuppressions(parsed.comments, at)])
+	)
 	const emit: Emit = (rule, at, message, details = {}) => {
-		if (!include(at.file)) return
+		if (!include(at.file) || (at.line && suppressions.get(at.file)?.(rule, at.line))) return
 		const settings = scope(at.file)
 		const severity =
 			settings.explicit.get(rule) ??
@@ -157,6 +162,7 @@ export const check = async (
 		)
 			return
 		const key = JSON.stringify([file, line, column, rule, message])
+		const bundled = isBundledRule(rule)
 		findings.set(key, {
 			file,
 			line,
@@ -165,9 +171,10 @@ export const check = async (
 			severity,
 			workspace: owner(file).name,
 			symbol: details.symbol,
-			source: rule.startsWith("project/") ? "project" : "slopbasher",
+			source: bundled ? "oxlint" : rule.startsWith("project/") ? "project" : "slopbasher",
 			message,
-			action: details.action ?? examples[rule].action,
+			action:
+				details.action ?? (bundled ? `See ${bundledDocs(rule)}.` : examples[rule].action),
 			related: details.related ?? [],
 			fixable: !!details.edit,
 			edit: details.edit
@@ -176,6 +183,11 @@ export const check = async (
 	const engines: string[] = []
 	if (sources.length) engines.push("oxc")
 	if (docs.length) engines.push("markdown")
+	try {
+		if (bundledLint(project, include, emit, options)) engines.push("oxlint")
+	} catch (error) {
+		failures.push(`Bundled lint: ${error instanceof Error ? error.message : String(error)}`)
+	}
 	const enabled = new Set<string>()
 	const forced = new Set<string>()
 	const projectIds = Object.values(projectRules)
@@ -298,7 +310,7 @@ export const check = async (
 				emit,
 				project.resolveImport,
 				project,
-				options.localOnly
+				options
 			)
 			for (const note of refs.notes) notes.add(note)
 			if (options.localOnly) refs = undefined
@@ -513,7 +525,7 @@ export const check = async (
 			await api.close()
 		}
 	}
-	proseRules(project, emit)
+	proseRules(project, emit, include, notes)
 	const checked = aiWritingRules(project, emit, include)
 	if (checked.size) engines.push("ai-writing")
 	reactRules(project, emit)

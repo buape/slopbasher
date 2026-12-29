@@ -1,3 +1,4 @@
+import type { BundledRule } from "./bundled.ts"
 import type { RuleId } from "./registry.ts"
 
 export const examples = {
@@ -950,6 +951,16 @@ Set the callback URL to https://example.com/events.`,
 		limitations:
 			"Keep rollout details in a changelog, release note or decision record. The check looks for history headings in current guides."
 	},
+	"docs/prefer-terminology": {
+		title: "Use the agreed spelling in prose",
+		language: "md",
+		why: "Keep product names and technical terms consistent in headings, body text, and link labels.",
+		example: "Install MessageKit to register commands.",
+		action: "Use the configured spelling for the reader-facing text.",
+		alternative: "Install Message Kit to register commands.",
+		limitations:
+			"Configure the spelling with the terminology setting. Code, quotes, and URLs are outside this rule’s scope."
+	},
 	"docs/no-stock-filler": {
 		title: "Start with the first useful step",
 		language: "text",
@@ -1121,7 +1132,7 @@ export const send = (body: string) => post(body, { timeout })`,
 		alternativeLanguage: "json"
 	}
 } satisfies Record<
-	RuleId,
+	Exclude<RuleId, BundledRule>,
 	{
 		title: string
 		language: string

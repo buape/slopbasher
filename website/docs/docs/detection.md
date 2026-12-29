@@ -42,6 +42,8 @@ These commands show workspace settings. File overrides and file-specific checks 
 | `project` | A package manifest. Run a full check from the root for cross-workspace references. |
 | `core`, `imports`, `architecture`, `config`, `comments` | JavaScript or TypeScript source. |
 | `typescript` | TypeScript files, including TSX. |
+| `eslint`, `oxc`, `unicorn` | JavaScript or TypeScript source. These are bundled rule groups. |
+| `async-safety` | Opt in with `extends: ["buape", "async-safety"]` to check promise handling. |
 | `modules` | A module entry such as `modules/billing/index.ts` alongside files in `functions/`, `premades/`, `events/` or `commands/`. |
 | `carbon` | A direct Carbon dependency or import. |
 | `react` | React imports or a React dependency. |

@@ -122,6 +122,20 @@ const withOptions = async <T>(
 				})
 			: defaults
 		for (const key of desired) if (options.rules[key] === "off") options.rules[key] = "warn"
+		// Slopbasher owns lint policy, including during workspace discovery.
+		for (const config of [
+			options.parsedConfig,
+			...Object.values(options.parsedConfig.workspaces ?? {})
+		]) {
+			config.eslint = false
+			config.oxlint = false
+			config.oxfmt = false
+		}
+		options.parsedConfig.ignoreFiles = [
+			...[options.parsedConfig.ignoreFiles ?? []].flat(),
+			"**/{eslint,oxlint,oxfmt}.config.*",
+			"**/.{eslint,oxlint,oxfmt}rc*"
+		]
 		return await run(options, inherited, messages, friendly)
 	} catch (cause) {
 		throw new Error(friendly(cause instanceof Error ? cause.message : String(cause)))

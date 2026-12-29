@@ -1,5 +1,6 @@
 import { styleText, stripVTControlCharacters, type InspectColor } from "node:util"
 import { examples } from "../rules/examples.ts"
+import { bundledDocs, isBundledRule } from "../rules/bundled.ts"
 import type { Finding, Report } from "../report.ts"
 
 const where = (issue: Pick<Finding, "file" | "line" | "column">) =>
@@ -57,7 +58,11 @@ export const render = (
 								name: "slopbasher",
 								rules: [...new Set(findings.map((f) => f.rule))].map((id) => ({
 									id,
-									help: { text: examples[id].action },
+									help: {
+										text: isBundledRule(id)
+											? bundledDocs(id)
+											: examples[id].action
+									},
 									helpUri: `https://slopbasher.buape.com/rules/${id}`
 								}))
 							}
@@ -190,7 +195,10 @@ export const render = (
 					)
 				}
 				for (const r of f.related) lines.push(dim("    ↳ ") + cyan(where(r)))
-				if (!f.edit && (fail || f.action !== examples[f.rule].action))
+				if (
+					!f.edit &&
+					(fail || isBundledRule(f.rule) || f.action !== examples[f.rule].action)
+				)
 					lines.push(cyan("    help: ") + f.action)
 			}
 			lines.push("")

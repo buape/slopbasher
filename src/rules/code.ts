@@ -300,8 +300,7 @@ export const codeRules = (
 					? body.body[0].argument
 					: body
 			if (
-				(!ws.callbacksLinted &&
-					body.type === "BlockStatement" &&
+				(body.type === "BlockStatement" &&
 					!body.body.length &&
 					!parsed.comments.some((c) => c.start > body.start && c.end < body.end)) ||
 				!expr ||
@@ -320,7 +319,6 @@ export const codeRules = (
 	for (const fn of functions) {
 		if (
 			!fn.body ||
-			(fn.type === "FunctionDeclaration" && ws.declarationsLinted) ||
 			fn.generator ||
 			fn.declare ||
 			fn.params.some((p) => p.type === "Identifier" && p.name === "this")

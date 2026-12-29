@@ -5,7 +5,7 @@ import type { Location } from "./project/source.ts"
 export type Finding = {
 	rule: RuleId
 	severity: Exclude<Level, "off">
-	source: "project" | "slopbasher"
+	source: "project" | "slopbasher" | "oxlint"
 	file: string
 	workspace: string
 	symbol?: string

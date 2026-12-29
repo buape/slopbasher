@@ -1,45 +1,29 @@
-# Run Slopbasher alongside Oxlint
+# Lint and typecheck
 
-Use separate commands so a failed job tells you where to look. For a Bun project that already has Oxlint, Oxfmt and TypeScript installed, these scripts give each tool a clear job:
+Run `bun x slopbasher check` to check both JavaScript and TypeScript correctness and project conventions. Run your TypeScript build or `tsc --noEmit` separately for compiler errors.
+
+Configure lint rules in [Slopbasher](/docs/configuration). This configuration makes non-null assertions errors and permits an explicit `any` in one adapter:
 
 ```json
 {
-  "scripts": {
-    "lint": "oxlint .",
-    "format:check": "oxfmt --check .",
-    "typecheck": "tsc --noEmit",
-    "review": "slopbasher check"
-  }
+  "rules": { "typescript/no-non-null-assertion": "error" },
+  "overrides": [
+    {
+      "files": ["src/adapters/legacy.ts"],
+      "rules": { "typescript/no-explicit-any": "off" }
+    }
+  ]
 }
 ```
 
-Run `bun run review` to check project conventions and cross-file relationships. Run `bun run typecheck` to catch compiler errors. A successful review alone tells you little about whether the project compiles.
+## Check promise handling
 
-## Buape’s Oxlint settings
+To opt in to the type-aware promise rules while keeping the Buape defaults, add `async-safety`:
 
-Configure these rules in Oxlint. They complement the [Slopbasher rules](/rules/).
-
-| Oxlint rule | Team setting |
-| --- | --- |
-| `eslint/max-lines` | Warn above 500 lines in implementation files. Exclude declarations, generated files and designated registries. |
-| `node/no-process-env` | Restrict environment reads to the environment configuration. |
-| `eslint/no-empty` | Error on empty blocks, including catches. |
-| `eslint/no-empty-function` | Error on unintentional empty callbacks. |
-| `eslint/no-alert` | Use shared dialogs in the UI. |
-| `eslint/no-restricted-imports` | Error on imports the project forbids everywhere. |
-| `typescript/no-unnecessary-type-assertion` | Warn with type awareness. |
-| `typescript/no-unused-vars` | Error according to the project’s naming policy. |
-
-## Avoid duplicate reports
-
-If `.oxlintrc.json` enables `func-style`, Slopbasher leaves function declarations to Oxlint and still checks [function expressions](/rules/core/arrow-functions). With `no-empty-function` enabled, Oxlint owns empty callbacks.
-
-That distinction matters for this line:
-
-```ts
-await save().catch(() => undefined)
+```json
+{ "extends": ["buape", "async-safety"] }
 ```
 
-The callback has an expression. It also turns a rejected save into a fulfilled promise. [Discarded errors](/rules/core/no-swallowed-error) explains how to keep the failure visible to the caller.
+`typescript/no-floating-promises` reports unhandled promise expressions. `typescript/no-misused-promises` reports promises passed to callbacks or conditions that don’t handle them. Both start at warning level when opted in. The preset skips JSX attributes so handlers that catch their own errors don’t dominate the report. To check those attributes too, set `"typescript/no-misused-promises": ["warn", { "checksVoidReturn": true }]`. Start with `check --changed` on an established project; it limits the report to new findings. `core/no-swallowed-error` separately catches rejection handlers that discard the error.
 
-Check the coverage notes to see which checks Slopbasher handed to Oxlint. If your Oxlint settings come from an extended or executable config, compare the two reports before deciding which tool should own a rule.
+Use `slopbasher rules --all` for the available rule IDs and `slopbasher explain <rule>` to look up a finding. Oxlint and ESLint configuration and disable comments do not affect `slopbasher check`.

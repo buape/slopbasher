@@ -11,17 +11,193 @@
     "rules": {
       "$ref": "#/definitions/__schema2"
     },
+    "format": {
+      "type": "object",
+      "properties": {
+        "arrowParens": {
+          "$ref": "#/definitions/__schema6"
+        },
+        "bracketSameLine": {
+          "$ref": "#/definitions/__schema7"
+        },
+        "bracketSpacing": {
+          "$ref": "#/definitions/__schema8"
+        },
+        "embeddedLanguageFormatting": {
+          "$ref": "#/definitions/__schema9"
+        },
+        "endOfLine": {
+          "$ref": "#/definitions/__schema10"
+        },
+        "experimentalOperatorPosition": {
+          "$ref": "#/definitions/__schema11"
+        },
+        "htmlWhitespaceSensitivity": {
+          "$ref": "#/definitions/__schema12"
+        },
+        "insertFinalNewline": {
+          "$ref": "#/definitions/__schema13"
+        },
+        "jsxSingleQuote": {
+          "$ref": "#/definitions/__schema14"
+        },
+        "objectWrap": {
+          "$ref": "#/definitions/__schema15"
+        },
+        "printWidth": {
+          "$ref": "#/definitions/__schema16"
+        },
+        "proseWrap": {
+          "$ref": "#/definitions/__schema17"
+        },
+        "quoteProps": {
+          "$ref": "#/definitions/__schema18"
+        },
+        "semi": {
+          "$ref": "#/definitions/__schema19"
+        },
+        "singleAttributePerLine": {
+          "$ref": "#/definitions/__schema20"
+        },
+        "singleQuote": {
+          "$ref": "#/definitions/__schema21"
+        },
+        "sortImports": {
+          "$ref": "#/definitions/__schema22"
+        },
+        "sortPackageJson": {
+          "$ref": "#/definitions/__schema23"
+        },
+        "tabWidth": {
+          "$ref": "#/definitions/__schema24"
+        },
+        "trailingComma": {
+          "$ref": "#/definitions/__schema25"
+        },
+        "useTabs": {
+          "$ref": "#/definitions/__schema26"
+        },
+        "vueIndentScriptAndStyle": {
+          "$ref": "#/definitions/__schema27"
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema28"
+          }
+        },
+        "overrides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/__schema28"
+                }
+              },
+              "excludeFiles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/__schema28"
+                }
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "arrowParens": {
+                    "$ref": "#/definitions/__schema6"
+                  },
+                  "bracketSameLine": {
+                    "$ref": "#/definitions/__schema7"
+                  },
+                  "bracketSpacing": {
+                    "$ref": "#/definitions/__schema8"
+                  },
+                  "embeddedLanguageFormatting": {
+                    "$ref": "#/definitions/__schema9"
+                  },
+                  "endOfLine": {
+                    "$ref": "#/definitions/__schema10"
+                  },
+                  "experimentalOperatorPosition": {
+                    "$ref": "#/definitions/__schema11"
+                  },
+                  "htmlWhitespaceSensitivity": {
+                    "$ref": "#/definitions/__schema12"
+                  },
+                  "insertFinalNewline": {
+                    "$ref": "#/definitions/__schema13"
+                  },
+                  "jsxSingleQuote": {
+                    "$ref": "#/definitions/__schema14"
+                  },
+                  "objectWrap": {
+                    "$ref": "#/definitions/__schema15"
+                  },
+                  "printWidth": {
+                    "$ref": "#/definitions/__schema16"
+                  },
+                  "proseWrap": {
+                    "$ref": "#/definitions/__schema17"
+                  },
+                  "quoteProps": {
+                    "$ref": "#/definitions/__schema18"
+                  },
+                  "semi": {
+                    "$ref": "#/definitions/__schema19"
+                  },
+                  "singleAttributePerLine": {
+                    "$ref": "#/definitions/__schema20"
+                  },
+                  "singleQuote": {
+                    "$ref": "#/definitions/__schema21"
+                  },
+                  "sortImports": {
+                    "$ref": "#/definitions/__schema22"
+                  },
+                  "sortPackageJson": {
+                    "$ref": "#/definitions/__schema23"
+                  },
+                  "tabWidth": {
+                    "$ref": "#/definitions/__schema24"
+                  },
+                  "trailingComma": {
+                    "$ref": "#/definitions/__schema25"
+                  },
+                  "useTabs": {
+                    "$ref": "#/definitions/__schema26"
+                  },
+                  "vueIndentScriptAndStyle": {
+                    "$ref": "#/definitions/__schema27"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "files",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "$schema": {
       "allOf": [
         {
-          "$ref": "#/definitions/__schema4"
+          "$ref": "#/definitions/__schema28"
         }
       ]
     },
     "ignore": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
       }
     },
     "maxWarnings": {
@@ -47,7 +223,7 @@
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/definitions/__schema4"
+              "$ref": "#/definitions/__schema28"
             }
           }
         },
@@ -60,34 +236,63 @@
     "components": {
       "type": "object",
       "propertyNames": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
       },
       "additionalProperties": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
       }
     },
     "registries": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
       }
     },
     "configObjects": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
       }
     },
     "stockPhrases": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
+      }
+    },
+    "terminology": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "$ref": "#/definitions/__schema28"
+          },
+          "replacement": {
+            "$ref": "#/definitions/__schema28"
+          },
+          "scopes": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/__schema29"
+            }
+          },
+          "matchCase": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "term",
+          "replacement"
+        ],
+        "additionalProperties": false
       }
     },
     "protectedFiles": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema4"
+        "$ref": "#/definitions/__schema28"
       }
     }
   },
@@ -119,7 +324,11 @@
           "prisma",
           "drizzle",
           "saykit",
-          "policy"
+          "policy",
+          "eslint",
+          "oxc",
+          "unicorn",
+          "async-safety"
         ]
       }
     },
@@ -147,7 +356,11 @@
           "prisma",
           "drizzle",
           "saykit",
-          "policy"
+          "policy",
+          "eslint",
+          "oxc",
+          "unicorn",
+          "async-safety"
         ]
       },
       "additionalProperties": {
@@ -635,6 +848,13 @@
             }
           ]
         },
+        "docs/prefer-terminology": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            }
+          ]
+        },
         "ai-writing/no-absence-narration": {
           "allOf": [
             {
@@ -732,6 +952,1016 @@
               "$ref": "#/definitions/__schema3"
             }
           ]
+        },
+        "eslint/constructor-super": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/for-direction": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/getter-return": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-async-promise-executor": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-caller": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-class-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-compare-neg-zero": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-cond-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-const-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-constant-binary-expression": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-constant-condition": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-control-regex": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-debugger": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-delete-var": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-dupe-class-members": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-dupe-else-if": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-dupe-keys": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-duplicate-case": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-empty-character-class": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-empty-pattern": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-empty-static-block": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-eval": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-ex-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-extra-boolean-cast": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-func-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-global-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-import-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-invalid-regexp": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-irregular-whitespace": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-iterator": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-loss-of-precision": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-misleading-character-class": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-new-native-nonconstructor": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-nonoctal-decimal-escape": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-obj-calls": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-self-assign": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-setter-return": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-shadow-restricted-names": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-sparse-arrays": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-this-before-super": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unassigned-vars": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-undef": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unreachable": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unsafe-finally": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unsafe-negation": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unsafe-optional-chaining": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unused-expressions": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unused-labels": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unused-private-class-members": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-unused-vars": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-useless-backreference": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-useless-catch": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-useless-escape": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-useless-rename": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/no-with": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/require-yield": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/use-isnan": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "eslint/valid-typeof": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-array-method-on-arguments": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-char-at-comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-comparison-sequence": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-match-all-arg": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-min-max-func": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-object-literal-comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/bad-replace-all-arg": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/const-comparisons": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/double-comparisons": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/erasing-op": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/missing-throw": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/number-arg-out-of-range": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/only-used-in-recursion": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "oxc/uninvoked-array-callback": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-duplicate-enum-values": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-explicit-any": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-extra-non-null-assertion": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-misused-new": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-non-null-asserted-optional-chain": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-non-null-assertion": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-this-alias": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-unnecessary-parameter-property-assignment": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-unsafe-declaration-merging": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-useless-empty-export": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-wrapper-object-types": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/prefer-as-const": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/prefer-namespace-keyword": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/triple-slash-reference": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-await-in-promise-methods": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-empty-file": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-invalid-fetch-options": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-invalid-remove-event-listener": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-new-array": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-single-promise-in-promise-methods": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-thenable": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-unnecessary-await": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-useless-fallback-in-spread": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-useless-length-check": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/no-useless-spread": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/prefer-set-size": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "unicorn/prefer-string-starts-ends-with": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-floating-promises": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
+        },
+        "typescript/no-misused-promises": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema3"
+            },
+            {
+              "$ref": "#/definitions/__schema4"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -746,8 +1976,170 @@
       ]
     },
     "__schema4": {
+      "type": "array",
+      "items": [
+        {
+          "$ref": "#/definitions/__schema3"
+        }
+      ],
+      "additionalItems": {
+        "$ref": "#/definitions/__schema5"
+      },
+      "minItems": 1
+    },
+    "__schema5": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema5"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/__schema5"
+          }
+        }
+      ]
+    },
+    "__schema6": {
+      "type": "string",
+      "enum": [
+        "always",
+        "avoid"
+      ]
+    },
+    "__schema7": {
+      "type": "boolean"
+    },
+    "__schema8": {
+      "type": "boolean"
+    },
+    "__schema9": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "off"
+      ]
+    },
+    "__schema10": {
+      "type": "string",
+      "enum": [
+        "lf",
+        "crlf",
+        "cr"
+      ]
+    },
+    "__schema11": {
+      "type": "string",
+      "enum": [
+        "start",
+        "end"
+      ]
+    },
+    "__schema12": {
+      "type": "string",
+      "enum": [
+        "css",
+        "strict",
+        "ignore"
+      ]
+    },
+    "__schema13": {
+      "type": "boolean"
+    },
+    "__schema14": {
+      "type": "boolean"
+    },
+    "__schema15": {
+      "type": "string",
+      "enum": [
+        "preserve",
+        "collapse"
+      ]
+    },
+    "__schema16": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema17": {
+      "type": "string",
+      "enum": [
+        "always",
+        "never",
+        "preserve"
+      ]
+    },
+    "__schema18": {
+      "type": "string",
+      "enum": [
+        "as-needed",
+        "consistent",
+        "preserve"
+      ]
+    },
+    "__schema19": {
+      "type": "boolean"
+    },
+    "__schema20": {
+      "type": "boolean"
+    },
+    "__schema21": {
+      "type": "boolean"
+    },
+    "__schema22": {
+      "type": "boolean"
+    },
+    "__schema23": {
+      "type": "boolean"
+    },
+    "__schema24": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema25": {
+      "type": "string",
+      "enum": [
+        "all",
+        "es5",
+        "none"
+      ]
+    },
+    "__schema26": {
+      "type": "boolean"
+    },
+    "__schema27": {
+      "type": "boolean"
+    },
+    "__schema28": {
       "type": "string",
       "minLength": 1
+    },
+    "__schema29": {
+      "type": "string",
+      "enum": [
+        "body",
+        "heading",
+        "link"
+      ]
     }
   }
 }
