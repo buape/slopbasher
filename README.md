@@ -6,4 +6,4 @@ npm install -D slopbasher
 npx slopbasher check
 ```
 
-[Docs](https://slopbasher.buape.com/docs/) | [Rule reference](https://slopbasher.buape.com/rules/)
+[Docs](https://slopbasher.buape.com/docs/) | [Rule reference](https://slopbasher.buape.com/rules/) | [Contributing](CONTRIBUTING.md)

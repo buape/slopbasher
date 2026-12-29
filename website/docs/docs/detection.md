@@ -1,6 +1,10 @@
+---
+description: Find which Slopbasher rules apply to a workspace or file and why a rule is enabled.
+---
+
 # Which rules run here?
 
-Run `bun x slopbasher` from the repository root for a full check of the checkout, including its workspaces. With no configuration, Slopbasher uses the `buape` preset and turns on packs that match your project. A TypeScript bot and a React dashboard can run different rules in the same repository. Policy rules run only with [`--staged` or `--changed <ref>`](./ci.md).
+Run `bun x slopbasher rules` from the repository root to see which rules are active in each workspace. With no configuration, Slopbasher uses the `buape` preset and turns on packs that match your project. A TypeScript bot and a React dashboard can run different rules in the same repository. Policy rules run only with [`--staged` or `--changed <ref>`](./ci.md).
 
 ## Rules, packs and presets
 

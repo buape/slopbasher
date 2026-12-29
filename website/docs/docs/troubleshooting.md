@@ -1,28 +1,25 @@
+---
+description: Diagnose incomplete checks, missing rules, editor disagreements, and findings that need manual review.
+---
+
 # Troubleshooting
 
 ## The command exits with 2
 
-Find the first `incomplete:` line in the text report. In JSON, check `error` or the first entry in `coverage.failures`.
+Find the first `incomplete:` line in text output. In JSON, check `error` or the first entry in `coverage.failures`.
 
-| Symptom | What to try |
+| Symptom | What to check |
 | --- | --- |
-| Invalid configuration | Check the reported key. Use one default config file or pass `--config` explicitly. |
-| Project analysis fails to load | Run from the workspace root, install the checkout’s dependencies and check the project configuration. |
-| Missing client declarations | Run the project’s database generation script, then rerun the check. |
+| Invalid configuration | Read the reported key and check that you have one default [configuration file](./configuration.md). |
+| Project analysis fails to load | Install dependencies and run again from the repository root. |
+| TypeScript declaration missing in a Git check | Check which declarations are visible to the [snapshot](./ci.md#review-a-branch). Local build output may be outside it. |
+| Missing database client declarations | Run the project's database client generation script. |
 | Missing merge base | Fetch both branches and enough history to find their common ancestor. |
-| Unknown workspace | Run `bun x slopbasher rules` and copy the package name or use its repository-relative directory. |
+| Unknown workspace | Run `bun x slopbasher rules` and copy the workspace name or use its repository-relative directory. |
 
 ## A rule is missing
 
-Run `bun x slopbasher rules --all` and find the rule under the workspace that owns the file. If the level is `off`, check the preset, then use `rules --why <pack>` to see [why the pack is enabled or disabled](./detection.md). The first part of the rule ID, before `/`, names its pack. Some rules require an additional pack.
-
-If the workspace lists the rule as enabled, check file overrides and exclusions. Run `bun x slopbasher explain <rule-id>` for the conditions that trigger it, then `bun x slopbasher check <path>` for findings on that file.
-
-For `ui/prefer-shared-control`, check both `ui` and `web`. Confirm the shared button accepts the props you supplied. You can [register its export](./configuration.md#register-a-shared-control) when it lives in a design package.
-
-## An unused file runs in production
-
-Find the command, worker or plugin that loads the file. A path assembled at runtime can hide the connection from a static scan. Check the package entry points and the loader notes in the report. Keep the file until you can account for the production caller.
+Run `bun x slopbasher rules --all` and find the rule under the workspace that owns the file. Use `rules --why <pack>` to see [why its pack is enabled](./detection.md#see-what-applies-to-your-project). If the rule is enabled, check [file overrides](./configuration.md#limit-a-change-to-certain-files) and run `check <path>` for the file itself.
 
 ## The hook and my editor disagree
 
@@ -32,24 +29,18 @@ git diff
 bun x slopbasher check --staged
 ```
 
-The first diff shows what the hook reads. The second shows edits you’re still working on. For project-wide reference counts, run a full check. For a branch review, [compare against the merge base](./ci.md#review-a-branch).
+The first diff shows what the hook reads. The second shows unstaged edits. VS Code can also see unsaved text. If the difference is formatting, run `bun x slopbasher format --check --staged` to inspect the index.
 
-## A new import fails only in changed mode
+## An import fails only in changed mode
 
-Run `git status --short`. A file marked `??` is untracked. Review it and stage it if it belongs in the change. The branch comparison can then resolve imports of that file.
+Run `git status --short`. A `??` file is untracked. Review it and stage it if it belongs in the change. A branch comparison can then resolve an import of that file.
 
-## The fix command leaves a finding
+## A finding needs manual review
 
-```sh
-bun x slopbasher fix --dry-run
-```
-
-Check `fixable` on the finding in [JSON output](./diagnostics.md#save-a-report). Only verified alias edits qualify. [Review the eligibility checks](./fixes.md#why-an-import-needs-review) if an import looks safe.
-
-## A writing warning points to an example
-
-The writing pack reads quoted text, code samples and test names. If your project intentionally stores sample conversations, [scope a rule override](./configuration.md#limit-a-change-to-certain-files) to that directory. Keep useful tests for privacy and permissions.
+- **An unused file runs in production.** Find the loader or entry point that reaches it. Keep the file until you can account for that caller. See [Read and resolve findings](./diagnostics.md).
+- **`fix` leaves a finding.** Check `fixable` in the [JSON report](./cli.md#report-formats) and review the [fix requirements](./diagnostics.md#preview-and-apply-a-fix).
+- **A writing warning points to an example.** The [AI-writing pack](./detection.md#review-writing-across-the-repository) checks strings, snippets, and test names. If the file intentionally contains sample conversations, scope the relevant [rule override](./configuration.md#limit-a-change-to-certain-files) to those examples.
 
 ## Share a reproducible finding
 
-Include the installed version, command, rule ID, repository-relative path and the smallest relevant code or configuration excerpt. Add redacted coverage notes if the issue involves a loader or missing types. Remove credentials and private data before sharing.
+Include the version, exact command, rule ID, repository-relative path, and smallest relevant snippet. Add redacted coverage notes if the issue involves a loader or missing types. Remove credentials and private data before sharing.

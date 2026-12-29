@@ -1,47 +1,14 @@
 [
-	{
-		"type": "file",
-		"name": "index",
-		"label": "Run your first check"
-	},
-	{
-		"type": "file",
-		"name": "detection",
-		"label": "Which rules run here?"
-	},
-	{
-		"type": "file",
-		"name": "configuration",
-		"label": "Configuration"
-	},
-	{
-		"type": "file",
-		"name": "cli",
-		"label": "CLI reference"
-	},
-	{
-		"type": "file",
-		"name": "diagnostics",
-		"label": "Read a report"
-	},
-	{
-		"type": "file",
-		"name": "fixes",
-		"label": "Preview and apply fixes"
-	},
-	{
-		"type": "file",
-		"name": "ci",
-		"label": "Check a commit or pull request"
-	},
-	{
-		"type": "file",
-		"name": "standards",
-		"label": "Use with Oxlint"
-	},
-	{
-		"type": "file",
-		"name": "troubleshooting",
-		"label": "Troubleshooting"
-	}
+	{ "type": "section-header", "label": "Guide" },
+	{ "type": "file", "name": "index", "label": "Quickstart" },
+	{ "type": "file", "name": "diagnostics", "label": "Read and resolve findings" },
+	{ "type": "file", "name": "configuration", "label": "Configure a project" },
+	{ "type": "file", "name": "formatting", "label": "Format code" },
+	{ "type": "file", "name": "vscode", "label": "Set up VS Code" },
+	{ "type": "file", "name": "ci", "label": "Review changes in Git and CI" },
+	{ "type": "section-header", "label": "Reference" },
+	{ "type": "file", "name": "cli", "label": "CLI and report formats" },
+	{ "type": "file", "name": "detection", "label": "Which rules run here?" },
+	{ "type": "custom-link", "label": "Rule reference", "link": "/rules/" },
+	{ "type": "file", "name": "troubleshooting", "label": "Troubleshooting" }
 ]

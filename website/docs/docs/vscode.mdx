@@ -1,0 +1,54 @@
+---
+description: Use the Oxc extension with Slopbasher for format-on-save and live diagnostics in VS Code.
+---
+
+import { Steps } from '@rspress/core/theme';
+
+# Set up VS Code
+
+If your repository already includes the workspace settings below, install its dependencies, enable the Oxc extension (`oxc.oxc-vscode`), and open the repository in VS Code. Format-on-save and live diagnostics use the workspace's Slopbasher install. You don't need to edit your personal settings.
+
+## Wire up a repository once
+
+<Steps>
+
+### Recommend the Oxc extension
+
+Add `oxc.oxc-vscode` to the workspace recommendations. VS Code can prompt contributors to install it.
+
+```json title=".vscode/extensions.json"
+{
+  "recommendations": ["oxc.oxc-vscode"]
+}
+```
+
+### Set the workspace formatter and linter
+
+Merge these settings into `.vscode/settings.json`. The corresponding templates are in `node_modules/slopbasher/editor/vscode/`.
+
+```jsonc title=".vscode/settings.json"
+{
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "oxc.enable.oxfmt": true,
+  "oxc.enable.oxlint": true,
+  "oxc.requireConfig": false,
+  "oxc.path.oxfmt": "./node_modules/slopbasher/editor/vscode/format.cjs",
+  "oxc.path.oxlint": "./node_modules/slopbasher/editor/vscode/lint.cjs"
+}
+```
+
+Put lint and formatting options in [Slopbasher configuration](./configuration.md). The extension uses those settings through the workspace launchers.
+
+### Verify on an open file
+
+Change the spacing in a TypeScript file and save it. Run `bun x slopbasher format --check src/index.ts`, substituting the file you saved. It should pass.
+
+To try live lint, add `Promise.resolve().catch(() => undefined)` in a scratch TypeScript file. Look for `core/no-swallowed-error` in Problems, then undo the edit.
+
+</Steps>
+
+:::note[Editor and Git checks]
+The editor can report on unsaved text. `check --staged` reads the index instead. If a hook reports a different result, [compare the two inputs](./troubleshooting.md#the-hook-and-my-editor-disagree).
+:::

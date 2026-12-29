@@ -142,7 +142,7 @@ for (const [pack, rows] of groups) {
 						: ["recommended", "strict", "buape"].includes(preset)
 							? `Base preset: \`${preset}\``
 							: `Additional pack: \`${preset}\``,
-				fixable ? "[Preview a fix](/docs/fixes)" : ""
+				fixable ? "[Preview a fix](/docs/diagnostics#preview-and-apply-a-fix)" : ""
 			]
 				.filter(Boolean)
 				.join(" · "),

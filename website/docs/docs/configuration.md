@@ -1,8 +1,6 @@
 # Configure a project
 
-Start with a change you can check. Suppose you want to treat discarded promise rejections as errors in the API while keeping the default warning elsewhere.
-
-Create `slopbasher.json` or `slopbasher.jsonc` at the repository root. Use one file. To preview a starter configuration, run `bun x slopbasher init`.
+Create `slopbasher.jsonc` at the repository root to change the defaults. Use one config file: `slopbasher.json` works too. This example treats discarded promise rejections as errors in the API and keeps the default warning elsewhere. To preview starter configuration, run `bun x slopbasher init`.
 
 ```json
 {
@@ -32,6 +30,16 @@ Use `extends` to change the base preset. Leave it out to keep `buape`.
 | `buape` | Strict checks plus team conventions such as arrow functions and import aliases. This is the default. |
 
 The preset does not replace [pack detection](./detection.md). For example, `extends: ["recommended"]` keeps a detected React pack active.
+
+## Check promise handling
+
+Add `async-safety` to enable `typescript/no-floating-promises` and `typescript/no-misused-promises` as warnings:
+
+```jsonc title="slopbasher.jsonc"
+{ "extends": ["buape", "async-safety"] }
+```
+
+Run `bun x slopbasher check src` to see unhandled promise expressions and promises used in incompatible callbacks or conditions. The preset omits JSX attribute checks. To include them, set `"typescript/no-misused-promises": ["warn", { "checksVoidReturn": true }]` under `rules`. The separate `core/no-swallowed-error` rule checks rejection handlers that discard failures.
 
 ## Tune a pack or a rule
 
@@ -70,7 +78,7 @@ Use `slopbasher-disable-next-line` on the preceding line or `slopbasher-disable-
 export type Callback = (...args: any[]) => void
 ```
 
-Use a comma-separated list for multiple rules. Exceptions apply to findings on that line only. Git comparisons still review added exceptions.
+Use a comma-separated list for multiple rules. Exceptions apply to findings on that line only, and Git comparisons still review added or retargeted exceptions. Oxlint and ESLint disable directives do not suppress Slopbasher findings.
 
 ## Limit a change to certain files
 
@@ -117,24 +125,7 @@ Add `terminology` entries to check spelling in Markdown and MDX. For example, th
 
 Omit `scopes` to check body text too. Set `matchCase: false` to match other capitalizations. Code, quotes, and URLs are outside these scopes.
 
-## Formatting
-
-`slopbasher format` uses tabs, a width of 100 columns, no semicolons, and no trailing commas by default. Put formatter settings under `format`. Use `format.ignore` for formatter-only exclusions and `format.overrides` for path-specific styles:
-
-```json
-{
-  "format": {
-    "tabWidth": 2,
-    "printWidth": 80,
-    "ignore": ["packages/create-carbon/template/"],
-    "overrides": [
-      { "files": ["fixtures/*.ts"], "options": { "semi": true } }
-    ]
-  }
-}
-```
-
-The formatter respects `.gitignore`. Lint ignores and inline suppression comments don’t affect formatting. Use `slopbasher format --check` to see whether files match your settings.
+Put formatter options and file exclusions under [`format`](./formatting.md#set-the-style-for-a-project) in the same file.
 
 ## Check a configuration
 

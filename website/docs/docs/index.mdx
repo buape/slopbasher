@@ -1,0 +1,67 @@
+---
+description: Install Slopbasher, follow your first lint finding to the code, and rerun the check.
+---
+
+import { PackageManagerTabs, Steps } from '@rspress/core/theme';
+
+# Quickstart
+
+Slopbasher lints code and prose, checks project dependencies, and formats source files. It uses project defaults without a config file. Keep your TypeScript build or `tsc --noEmit` for compiler errors, and run your tests separately.
+
+<Steps>
+
+## Install in your project
+
+Use Node.js 22.12 or later. Run the install command from the root of a repository you trust, using its package manager.
+
+<PackageManagerTabs command={{
+  npm: 'npm install -D slopbasher',
+  pnpm: 'pnpm add -D slopbasher',
+  yarn: 'yarn add -D slopbasher',
+  bun: 'bun add -d slopbasher',
+}} />
+
+## Run a read-only check
+
+<PackageManagerTabs command={{
+  npm: 'npx slopbasher check',
+  pnpm: 'pnpm exec slopbasher check',
+  yarn: 'yarn slopbasher check',
+  bun: 'bun x slopbasher check',
+}} />
+
+The command scans the checkout without editing it. The default `buape` preset sets the general rules; the files and dependencies in each workspace determine [which packs apply](./detection.md).
+
+## Review a finding and rerun
+
+Suppose `src/save.ts` calls an async function from `draft.ts`:
+
+```ts title="src/save.ts"
+import { save } from "./draft"
+
+await save().catch(() => undefined)
+console.log("Saved")
+```
+
+Look for a finding like this:
+
+```text
+src/save.ts:3:20  warn  core/no-swallowed-error
+  Promise rejection is discarded without recovery.
+```
+
+The callback converts a rejected save to a fulfilled promise, so the next line can print `Saved` even if the save failed. If the caller handles failures, change the line to `await save()` so the rejection reaches it. Rerun the check for that file:
+
+```sh
+bun x slopbasher check src/save.ts
+```
+
+That finding should be gone. The rest of the guide uses `bun x slopbasher`; substitute your package manager's command from step 2.
+
+</Steps>
+
+:::tip[Adopting Slopbasher in an existing repo?]
+For a branch review, run `bun x slopbasher check --changed origin/main` to see new findings without making the existing backlog part of the review. [See what the Git check reads](./ci.md#review-a-branch).
+:::
+
+Next: [read and resolve findings](./diagnostics.md), [format code](./formatting.md), or [set up VS Code](./vscode.mdx).

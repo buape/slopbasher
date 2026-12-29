@@ -1,87 +1,88 @@
-# CLI reference
+---
+description: Look up Slopbasher commands, Git options, report formats, JSON fields, and exit codes.
+---
 
-Run commands from the repository root. The examples use a local installation. If the executable is already on your PATH, you can call `slopbasher` directly.
+# CLI and report formats
 
-```sh
-bun x slopbasher [command] [paths...] [options]
-```
+Run commands from the repository root. With no arguments, `slopbasher` runs `check`. These examples use Bun to run the installed binary; see [Quickstart](./index.mdx) for npm, pnpm, and Yarn.
 
-## Check a file, directory or workspace
-
-```sh
-bun x slopbasher
-bun x slopbasher check src/bot scripts/seed.ts
-bun x slopbasher stats --workspace @app/dashboard
-```
-
-With no arguments, `slopbasher` runs `check` across the checkout. See [which rules are enabled by default](./detection.md). Paths and `--workspace` filter the reported findings. A caller in another workspace can still count as a reference. For a workspace, use its package name or repository-relative directory.
-
-| Command | When to use it |
-| --- | --- |
-| `check [paths...]` | Read each finding and its suggested action. |
-| `stats [paths...]` | Group findings by rule, workspace and file. The grouping is for text output. |
-| `watch [paths...]` | Rerun the check as you edit. Stop with Ctrl+C. |
-| `fix [paths...] --dry-run` | [Preview eligible edits](./fixes.md). |
-| `fix [paths...]` | Apply the edits and check the result. |
-
-Watch polls files and configuration about twice a second between scans. With `--format json`, each run prints a separate JSON document. Use `--output` outside the checkout to keep the latest report.
-
-## Format files
-
-```sh
-bun x slopbasher format src
-bun x slopbasher format --check
-bun x slopbasher format --check --staged
-bun x slopbasher format --stdin-filepath src/index.ts < src/index.ts
-```
-
-`format` writes to the working tree. `--check` reports differences without writing; add `--staged` in pre-commit hooks to check the index without touching unstaged edits. `--stdin-filepath` accepts buffer text on stdin and prints the result. Use `format` in [Slopbasher configuration](./configuration.md#formatting) to set style and file exceptions.
-
-## Use Slopbasher in an editor
-
-In VS Code, open the project with the Oxc extension installed to use its checked-in Slopbasher workspace settings. If you maintain the workspace, use the `editor/vscode` settings from the Slopbasher package as a template. The two launchers provide formatting and lint diagnostics without separate engine installs.
-
-Editors that accept a custom language server can start `slopbasher lsp` over stdin/stdout. Editors with external formatter support can use `slopbasher format --stdin-filepath <file>`.
-
-## Inspect a rule
-
-```sh
-bun x slopbasher rules --why carbon
-bun x slopbasher explain carbon/require-allowed-mentions
-```
-
-Use a pack name with `--why` and a full rule ID with `explain`. See [rules, packs and presets](./detection.md#rules-packs-and-presets) for how they fit together.
+## Commands
 
 | Command | Result |
 | --- | --- |
-| `rules` | Active rules, their severity and where the level came from. |
-| `rules --all` | Also show disabled rules and packs. |
-| `rules --why <pack>` | Show the pack’s activation mode and evidence for each workspace. |
-| `explain <rule>` | Read an offline example, a suggested edit and the default setting. |
-| `init` | Preview a [configuration](./configuration.md). In a terminal, confirm to write it. |
-| `init --yes` | Write `slopbasher.json` immediately if neither default config file exists. |
+| `check [paths...]` | Report lint findings without changing source files. |
+| `stats [paths...]` | Show counts by rule, workspace, and file in text output. |
+| `watch [paths...]` | Rerun the check as files change. With JSON output, each run prints its own document. |
+| `fix [paths...] --dry-run` | Preview [eligible lint edits](./diagnostics.md#preview-and-apply-a-fix). |
+| `fix [paths...]` | Apply eligible edits and report remaining findings. |
+| `rules` | List active rules and levels by workspace. |
+| `rules --all` | Include disabled rules and packs. |
+| `rules --why <pack>` | Show what enabled or disabled a pack. |
+| `explain <rule>` | Show the rule's guidance and a configuration example. |
+| `init [--yes]` | Preview starter configuration. Confirm in a terminal or use `--yes` to write `slopbasher.json`. |
+| `lsp` | Serve Slopbasher formatting and lint diagnostics over stdin/stdout. See [VS Code](./vscode.mdx). |
 
-Use `--workspace` with `rules` to narrow the list. Choose either `--all` or `--why`. A noninteractive `init` prints the preview unless you pass `--yes`.
+For `check`, `stats`, `fix`, and `watch`, paths and `--workspace <name>` filter reported findings. Analysis can still consider callers elsewhere in the repo. `rules --workspace <name>` limits the list to a workspace. Use a package name or repository-relative directory.
 
-## Compare Git snapshots
+## Formatting
+
+| Command | Input and output |
+| --- | --- |
+| `format [paths...]` | Rewrite eligible working-tree files. |
+| `format [paths...] --check` | Report formatting differences without writing. |
+| `format --check --staged` | Check formatting in the Git index without writing. |
+| `format --stdin-filepath <file>` | Read buffer text from stdin and send formatted text to stdout. The path selects the language and file-specific settings. |
+
+See [Format code](./formatting.md) for examples and settings.
+
+## Git options
+
+| Option | Scope |
+| --- | --- |
+| `--staged` | Read the index and report local findings in staged files, plus policy findings. |
+| `--changed <ref>` | Report new findings since the merge base using tracked working-tree content. |
+
+With `check` or `stats`, choose one [Git scope](./ci.md) and omit paths. You can still filter by workspace. For formatting, only `format --check --staged` accepts a Git scope.
+
+## Report formats
 
 ```sh
-bun x slopbasher check --staged
-bun x slopbasher stats --changed origin/main
+bun x slopbasher check --format json --output ../report.json
+bun x slopbasher check --format sarif --output ../report.sarif
+bun x slopbasher check --format github
 ```
 
-Use one [Git scope](./ci.md) with `check` or `stats`. Leave out positional paths. You can still filter by workspace.
+Text is the default. Use `github` for workflow annotations, `sarif` for code-scanning tools, and `json` for scripts that consume findings. `rules` and `explain` accept `text` or `json`.
 
-## Reporting options
+| JSON field | Contents |
+| --- | --- |
+| `schemaVersion` | Report schema version. |
+| `status` | Exit status. Check this before interpreting the findings. |
+| `findings` | Rule ID, location, severity, message, suggested action, related locations, and whether an edit is available. Lines and columns start at 1. |
+| `summary` | Counts by severity, rule, workspace, and file, plus the number of fixable findings. |
+| `coverage` | Files checked, engines used, skipped paths, notes, and failures. |
+| `elapsedMs`, `peakMemoryKiB` | Run time and peak memory. |
+
+A fatal input error may return only `schemaVersion`, `status`, and `error`. Handle both that shape and the full report.
+
+## Other options
 
 | Option | Effect |
 | --- | --- |
-| `--config <path>` | Read a specific JSON or JSONC file for analysis or formatting. |
-| `--format <format>` | Choose `text`, `json`, `sarif` or `github`. Use text or JSON for `rules` and `explain`. |
-| `--output <path>` | Write the report to a file, replacing its contents. |
-| `--max-warnings <n>` | Fail above this many warnings. Set 0 to require a clean run. |
-| `--no-color` | Request plain text, also the default. |
+| `--config <path>` | Read a specific Slopbasher JSON or JSONC file. |
+| `--format <format>` | Choose `text`, `json`, `sarif`, or `github` where supported. |
+| `--output <path>` | Write the report to a file. This replaces its contents. For watch mode, a subsequent scan replaces the file again. |
+| `--max-warnings <n>` | Fail above the warning budget. `0` allows no warnings. |
+| `--no-color` | Use plain text. |
 | `-h`, `--help` | Print usage. |
 | `-v`, `--version` | Print the installed version. |
 
-See [report formats and exit codes](./diagnostics.md#exit-codes) for CI integration.
+## Exit codes
+
+| Code | Lint | Format check |
+| --- | --- | --- |
+| `0` | Completed within the warning budget, with no errors. | Files match the formatter. |
+| `1` | Found errors or exceeded the warning budget. | Files need formatting. |
+| `2` | Invalid input or incomplete analysis. | Formatting could not complete. |
+
+With `--max-warnings 3`, three warnings pass and four fail. Without a budget, warnings alone pass. Notices do not affect the exit code. For exit `2`, [find the failure and retry](./troubleshooting.md#the-command-exits-with-2) before using the result in CI or automation.
