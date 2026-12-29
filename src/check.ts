@@ -44,6 +44,7 @@ export type Options = {
 	maxWarnings?: number
 	localOnly?: boolean
 	snapshotFiles?: string[]
+	editorRoot?: string
 	gitSnapshot?: boolean
 	originals?: Map<string, string>
 }

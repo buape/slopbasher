@@ -16,6 +16,8 @@ import type { Emit, Options } from "./check.ts"
 import { listFiles, type Project } from "./project/discover.ts"
 import { snapshotDependencies } from "./project/snapshot-dependencies.ts"
 import { missingSnapshotDeclarations } from "./project/snapshot-paths.ts"
+import { editorImports } from "./project/editor-imports.ts"
+import { codeFile, readSource } from "./project/source.ts"
 import { bundledRules, isBundledRule, typedRules } from "./rules/bundled.ts"
 
 const require = createRequire(import.meta.url)
@@ -39,7 +41,11 @@ export const bundledLint = (
 	project: Project,
 	include: (file: string) => boolean,
 	emit: Emit,
-	{ snapshotFiles, gitSnapshot }: Pick<Options, "snapshotFiles" | "gitSnapshot">
+	{
+		snapshotFiles,
+		gitSnapshot,
+		editorRoot
+	}: Pick<Options, "snapshotFiles" | "gitSnapshot" | "editorRoot">
 ) => {
 	const groups = new Map<string, string[]>()
 	for (const { file } of project.sources) {
@@ -81,10 +87,18 @@ export const bundledLint = (
 						existsSync(join(project.root, file))
 				)
 			: [...groups.values()].flat()
+		const remapped = new Map<
+			string,
+			{ text: string; edits: ReturnType<typeof editorImports> }
+		>()
 		for (const file of candidates) {
 			const path = join(cwd, file)
 			mkdirSync(dirname(path), { recursive: true })
-			const source = project.sourcesByFile.get(file)
+			const source =
+				project.sourcesByFile.get(file) ??
+				(typeAware && editorRoot && codeFile.test(file)
+					? readSource(project.root, file)
+					: undefined)
 			if (!source) {
 				copyFileSync(join(project.root, file), path)
 				continue
@@ -96,9 +110,18 @@ export const bundledLint = (
 				const offset = comment.start + 2 + prefix[1]!.length
 				text = text.slice(0, offset) + "------" + text.slice(offset + 6)
 			}
+			if (typeAware && editorRoot) {
+				const edits = editorImports(source, editorRoot, cwd)
+				if (edits.length) {
+					for (const { start, end, text: replacement } of [...edits].reverse())
+						text = text.slice(0, start) + replacement + text.slice(end)
+					remapped.set(file, { text, edits })
+				}
+			}
 			writeFileSync(path, text)
 		}
-		if (typeAware && snapshotFiles) snapshotDependencies(project.root, cwd, snapshotFiles)
+		if (typeAware && snapshotFiles)
+			snapshotDependencies(project.root, cwd, snapshotFiles, !!editorRoot && !gitSnapshot)
 		else if (typeAware)
 			for (const ws of project.workspaces) {
 				const modules = join(ws.path, "node_modules")
@@ -197,10 +220,26 @@ export const bundledLint = (
 						throw new Error(
 							`${file}: ${item.code ? `${item.code}: ` : ""}${item.message}`
 						)
-					const offset = Buffer.from(source.text)
+					const mapping = remapped.get(file)
+					const offset = Buffer.from(mapping?.text ?? source.text)
 						.subarray(0, span.offset)
 						.toString().length
-					emit(id, source.at(offset), item.message, { action: item.help })
+					let shift = 0
+					let original = offset
+					for (const edit of mapping?.edits ?? []) {
+						if (offset < edit.start + shift) break
+						if (offset < edit.start + shift + edit.text.length) {
+							original = edit.start
+							break
+						}
+						shift += edit.text.length - (edit.end - edit.start)
+						original = offset - shift
+					}
+					const message =
+						mapping && editorRoot
+							? item.message.replaceAll(cwd, editorRoot)
+							: item.message
+					emit(id, source.at(original), message, { action: item.help })
 				}
 			}
 		}

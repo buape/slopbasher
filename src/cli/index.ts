@@ -7,6 +7,7 @@ import { check, selectedWorkspaces } from "../check.ts"
 import { loadConfig, packs } from "../config.ts"
 import { compareGit, formatIndex } from "../git.ts"
 import { formatBuffer, formatFiles } from "../format.ts"
+import { startEditor } from "../editor.ts"
 import { discover } from "../project/discover.ts"
 import { graphLevels } from "../project/graph.ts"
 import type { Report } from "../report.ts"
@@ -20,6 +21,7 @@ Usage: slopbasher [check] [paths...] [options]
        slopbasher fix [paths...] [--dry-run]
        slopbasher format [paths...] [--check [--staged]]
        slopbasher format --stdin-filepath <file>
+       slopbasher lsp
        slopbasher watch [paths...]
        slopbasher rules [--all | --why <pack>]
        slopbasher explain <rule>
@@ -38,6 +40,18 @@ Usage: slopbasher [check] [paths...] [options]
 
 const main = async () => {
 	const args = process.argv.slice(2)
+	const editor =
+		args.length === 1 && args[0] === "lsp"
+			? "both"
+			: args.length === 2 &&
+				  args[1] === "--lsp" &&
+				  (args[0] === "lint" || args[0] === "format")
+				? args[0]
+				: undefined
+	if (editor) {
+		startEditor(editor)
+		return 0
+	}
 	const { values, positionals } = parseArgs({
 		args,
 		allowPositionals: true,

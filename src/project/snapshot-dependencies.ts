@@ -16,7 +16,8 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 export const snapshotDependencies = (
 	checkout: string,
 	snapshot: string,
-	manifests: Iterable<string>
+	manifests: Iterable<string>,
+	allowExternal = false
 ) => {
 	const copied = new Set<string>()
 	const copy = (from: string, to: string) => {
@@ -33,8 +34,10 @@ export const snapshotDependencies = (
 			const target = relative(checkout, absoluteTarget)
 			const external = isAbsolute(target) || target === ".." || target.startsWith(`..${sep}`)
 			// Git comparisons must not read linked packages outside the checkout.
-			if (external) return
-			const rebound = relative(dirname(to), join(snapshot, target))
+			if (external && !allowExternal) return
+			const rebound = external
+				? absoluteTarget
+				: relative(dirname(to), join(snapshot, target))
 			// Keep the immediate target, not realpath: pnpm's graph uses intermediate links.
 			let directory = true
 			try {

@@ -37,6 +37,12 @@ bun x slopbasher format --stdin-filepath src/index.ts < src/index.ts
 
 `format` writes to the working tree. `--check` reports differences without writing; add `--staged` in pre-commit hooks to check the index without touching unstaged edits. `--stdin-filepath` accepts buffer text on stdin and prints the result. Use `format` in [Slopbasher configuration](./configuration.md#formatting) to set style and file exceptions.
 
+## Use Slopbasher in an editor
+
+In VS Code, open the project with the Oxc extension installed to use its checked-in Slopbasher workspace settings. If you maintain the workspace, use the `editor/vscode` settings from the Slopbasher package as a template. The two launchers provide formatting and lint diagnostics without separate engine installs.
+
+Editors that accept a custom language server can start `slopbasher lsp` over stdin/stdout. Editors with external formatter support can use `slopbasher format --stdin-filepath <file>`.
+
 ## Inspect a rule
 
 ```sh

@@ -1,5 +1,6 @@
-import { existsSync, realpathSync } from "node:fs"
-import { dirname, join, relative } from "node:path"
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs"
+import { dirname, isAbsolute, join, relative, sep } from "node:path"
+import { serverFS } from "typescript/fs"
 import { API, JsxEmit, ModuleKind, SymbolFlags, type Symbol as TsSymbol } from "typescript/async"
 import * as ts from "typescript/ast"
 import { findLoaders, type Location, type Source } from "./source.ts"
@@ -37,10 +38,92 @@ export const collectReferences = async (
 	emit?: Emit,
 	resolveImport?: (file: string, spec: string) => string | undefined,
 	project?: Project,
-	{ localOnly = false, gitSnapshot }: Pick<Options, "localOnly" | "gitSnapshot"> = {}
+	{
+		localOnly = false,
+		editorRoot,
+		gitSnapshot
+	}: Pick<Options, "localOnly" | "editorRoot" | "gitSnapshot"> = {}
 ) => {
 	const cwd = realpathSync(directory)
-	const api = new API({ cwd })
+	const overlay =
+		editorRoot &&
+		((path: string) => {
+			const file = relative(editorRoot, path)
+			if (isAbsolute(file) || file === ".." || file.startsWith(`..${sep}`))
+				return serverFS.useOS
+			return join(cwd, file)
+		})
+	const api = new API({
+		cwd,
+		fs: overlay
+			? {
+					directoryExists: (path) => {
+						const mapped = overlay(path)
+						return typeof mapped === "string"
+							? (statSync(mapped, { throwIfNoEntry: false })?.isDirectory() ?? false)
+							: mapped
+					},
+					fileExists: (path) => {
+						const mapped = overlay(path)
+						return typeof mapped === "string"
+							? (statSync(mapped, { throwIfNoEntry: false })?.isFile() ?? false)
+							: mapped
+					},
+					getAccessibleEntries: (path) => {
+						const mapped = overlay(path)
+						if (typeof mapped !== "string") return mapped
+						const entries = existsSync(mapped)
+							? readdirSync(mapped, { withFileTypes: true })
+							: []
+						return {
+							files: entries
+								.filter(
+									(entry) =>
+										entry.isFile() ||
+										(entry.isSymbolicLink() &&
+											statSync(join(mapped, entry.name), {
+												throwIfNoEntry: false
+											})?.isFile())
+								)
+								.map((entry) => entry.name),
+							directories: entries
+								.filter(
+									(entry) =>
+										entry.isDirectory() ||
+										(entry.isSymbolicLink() &&
+											statSync(join(mapped, entry.name), {
+												throwIfNoEntry: false
+											})?.isDirectory())
+								)
+								.map((entry) => entry.name),
+							symlinks: entries
+								.filter((entry) => entry.isSymbolicLink())
+								.map((entry) => entry.name)
+						}
+					},
+					readFile: (path) => {
+						const mapped = overlay(path)
+						if (typeof mapped !== "string") return mapped
+						return existsSync(mapped) ? readFileSync(mapped, "utf8") : undefined
+					},
+					realpath: overlay,
+					stat: (path) => {
+						const mapped = overlay(path)
+						if (typeof mapped !== "string") return mapped
+						const info = statSync(mapped, { throwIfNoEntry: false })
+						return (
+							info && {
+								mode: info.mode,
+								size: info.size,
+								mtime: info.mtime
+							}
+						)
+					},
+					writeFile: serverFS.noop,
+					removeFile: serverFS.noop
+				}
+			: undefined
+	})
 	// A symbol ID is valid only in one TS project. The same declaration can be
 	// imported through a nested tsconfig with a different ID.
 	const declarations = new Map<string, Binding>()
