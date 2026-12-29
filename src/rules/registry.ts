@@ -132,7 +132,7 @@ export const catalog = [
 		"typescript/no-double-assertion",
 		"strict",
 		"error",
-		"Assertions through `unknown` or `any` solely to force an unrelated target type."
+		"Assertions that force an unrelated target type through `unknown` or `any`, directly or via a local const."
 	],
 	[
 		"typescript/no-redundant-annotation",

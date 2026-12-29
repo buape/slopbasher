@@ -150,7 +150,8 @@ export const collectReferences = async (
 					}
 					return value
 				}
-				const inspect = project && emit && contracts(checker, project, cwd, emit, notes)
+				const inspect =
+					project && emit && contracts(checker, project, cwd, emit, notes, gitSnapshot)
 				const modules = localOnly ? [] : await checker.getSymbolOfSourceFile(files)
 				for (const [index, source] of group.entries()) {
 					const file = await program.getSourceFile(join(cwd, source.file))

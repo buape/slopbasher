@@ -54,7 +54,8 @@ export const contracts = (
 	project: Project,
 	cwd: string,
 	emit: Emit,
-	notes: Set<string>
+	notes: Set<string>,
+	gitSnapshot = false
 ) => {
 	// Workspace links can resolve to declarations outside node_modules.
 	const packages = project.workspaces
@@ -434,7 +435,7 @@ export const contracts = (
 		if (!carbon && !ui && !assertions && !layout) return
 		const endpoints: ts.CallExpression[] = []
 		const computations: ts.FunctionLikeDeclaration[] = []
-		const casts: { inner: ts.AssertionExpression; outer: ts.AssertionExpression }[] = []
+		const casts: ts.AssertionExpression[] = []
 		const hasURL =
 			carbon &&
 			scope.severity("carbon/no-direct-api-url") !== "off" &&
@@ -458,12 +459,7 @@ export const contracts = (
 				computations.push(node)
 			if (assertions && ts.isAssertionExpression(node)) {
 				const inner = unwrapped(node.expression)
-				if (
-					ts.isAssertionExpression(inner) &&
-					(inner.type.kind === ts.SyntaxKind.UnknownKeyword ||
-						inner.type.kind === ts.SyntaxKind.AnyKeyword)
-				)
-					casts.push({ inner, outer: node })
+				if (ts.isAssertionExpression(inner) || ts.isIdentifier(inner)) casts.push(node)
 			}
 			if (hasURL && ts.isCallExpression(node) && node.arguments.length) {
 				const callee = node.expression
@@ -555,16 +551,64 @@ export const contracts = (
 					ts.isFunctionDeclaration(fn) && fn.name ? fn.name.getStart() : fn.getStart()
 				)
 		}
-		for (const { inner, outer } of casts) {
-			const actual = await checker.getTypeAtLocation(inner.expression)
+		for (const outer of casts) {
+			const inner = unwrapped(outer.expression)
+			const topType = TypeFlags.Any | TypeFlags.Unknown
+			let origin: ts.Expression | undefined
+			let site = outer.type
+			const local = ts.isIdentifier(inner)
+			if (
+				ts.isAssertionExpression(inner) &&
+				(inner.type.kind === ts.SyntaxKind.UnknownKeyword ||
+					inner.type.kind === ts.SyntaxKind.AnyKeyword)
+			) {
+				origin = inner.expression
+				site = inner.type
+			} else if (local) {
+				// If control flow has narrowed the reference, it is not a widening bridge.
+				if (!((await checker.getTypeAtLocation(inner)).flags & topType)) continue
+				const symbol = await checker.getSymbolAtLocation(inner)
+				const ref = symbol?.valueDeclaration
+				if (!ref || ref.kind !== ts.SyntaxKind.VariableDeclaration) continue
+				const decl = await ref.resolve()
+				if (
+					!decl ||
+					!ts.isVariableDeclaration(decl) ||
+					decl.getSourceFile().fileName !== file.fileName ||
+					!decl.initializer ||
+					!ts.isIdentifier(decl.name) ||
+					!(decl.parent.flags & ts.NodeFlags.Const) ||
+					decl.getStart() >= inner.getStart()
+				)
+					continue
+				const init = unwrapped(decl.initializer)
+				if (
+					ts.isAssertionExpression(init) &&
+					(init.type.kind === ts.SyntaxKind.UnknownKeyword ||
+						init.type.kind === ts.SyntaxKind.AnyKeyword)
+				)
+					origin = init.expression
+				else if (
+					decl.type?.kind === ts.SyntaxKind.UnknownKeyword ||
+					decl.type?.kind === ts.SyntaxKind.AnyKeyword
+				)
+					origin = decl.initializer
+			}
+			if (!origin) continue
+			const actual = await checker.getTypeAtLocation(origin)
 			const target = await checker.getTypeFromTypeNode(outer.type)
+			const unresolved = actual.isErrorType() || target.isErrorType()
+			if (unresolved && gitSnapshot)
+				throw new Error(
+					`${source.file}:${source.at(site.getStart()).line}: Cannot establish assertion types. Typed Git checks need snapshot-visible declarations.`
+				)
+			if (local && ((actual.flags | target.flags) & uncertain || unresolved)) continue
 			if (
 				(actual.flags | target.flags) & (uncertain | TypeFlags.InstantiableNonPrimitive) ||
-				actual.isErrorType() ||
-				target.isErrorType()
+				unresolved
 			) {
 				notes.add(
-					`${source.file}:${source.at(inner.type.getStart()).line}: cannot establish both types for the double assertion.`
+					`${source.file}:${source.at(site.getStart()).line}: cannot establish both types for the double assertion.`
 				)
 				continue
 			}
@@ -593,9 +637,14 @@ export const contracts = (
 			if (!overlaps)
 				emit(
 					"typescript/no-double-assertion",
-					source.at(inner.type.getStart()),
-					"An intermediate assertion forces an unrelated target type.",
-					{ action: "Narrow the value or validate it against the target contract." }
+					source.at(site.getStart()),
+					local
+						? "An intermediate const widens a known value before an assertion to an unrelated type."
+						: "An intermediate assertion forces an unrelated target type.",
+					{
+						action: "Narrow the value or validate it against the target contract.",
+						related: local ? [source.at(origin.getStart())] : undefined
+					}
 				)
 		}
 		for (const call of endpoints) {

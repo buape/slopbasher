@@ -395,7 +395,7 @@ const member = id as unknown as Member`,
 declare const id: number
 const member: Member = { id: String(id) }`,
 		limitations:
-			"For data from a request, validate the shape at the boundary. This rule focuses on unrelated types bridged through `any` or `unknown`. Overlapping union members can make the comparison inconclusive."
+			"The rule also follows a local const, such as `const raw: unknown = id` followed by `raw as Member`. It leaves genuine `unknown` inputs and overlapping types alone."
 	},
 	"typescript/no-redundant-annotation": {
 		title: "Let TypeScript infer a primitive",
