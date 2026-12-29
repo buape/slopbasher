@@ -1,5 +1,17 @@
 # slopbasher
 
+## 0.2.0
+
+### Minor Changes
+
+- [`ec3bac7`](https://github.com/buape/slopbasher/commit/ec3bac762c8bbd07efadb048f6e66d0ff8e77307) - Bundle Oxlint and Oxfmt behind `slopbasher check` and `slopbasher format`. Configure both engines in Slopbasher, use one syntax for inline lint exceptions, and review staged or changed files against Git snapshots. Add opt-in promise checks and Markdown/MDX terminology checks.
+
+- [`d11e2ad`](https://github.com/buape/slopbasher/commit/d11e2ad5895b7e28b93da6eed2b9b65cd1b0b419) - Add VS Code format-on-save and live lint diagnostics through the Oxc extension using the workspace’s Slopbasher install and configuration.
+
+### Patch Changes
+
+- [`fd160c3`](https://github.com/buape/slopbasher/commit/fd160c3eac858ff6cd79e7f42d697ab0217ffe48) - Detect unrelated type assertions hidden behind a local `const` that widens a known value to `unknown` or `any`.
+
 ## 0.1.1
 
 ### Patch Changes
